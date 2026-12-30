@@ -9,7 +9,7 @@ echo "Memory:       $(free -h | awk '/^Mem/{print $2}')   Free on /: $(df -h --o
 echo "DNS:          $(resolvectl dns 2>/dev/null | grep -v ': *$' | tr '\n' ' ')"; echo "Other systems: $(sudo -n os-prober 2>/dev/null || echo 'not checked (needs sudo os-prober)')"
 echo "Snapshots:    timeshift $(command -v timeshift >/dev/null && echo installed || echo NO)"; echo "Upgradable:   $(apt list --upgradable 2>/dev/null | grep -c /) packages (as of the last apt update)"
 echo "Extra repos:  $(grep -rlE '^(deb |URIs:)' /etc/apt/sources.list.d 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
-if [ -n "$V" ]; then echo; echo "Extensions for GNOME $V:"; { cat "$(dirname "$0")"/extensions/*/metadata.json; F="$(dirname "$0")/liquid4gnome-bundle.tar.xz"; [ -f "$F" ] && tar -xJOf "$F" --wildcards './extensions/*/metadata.json' || echo '{"uuid":"(the rest: after downloading the bundle)","shell-version":["'"$V"'"]}'; } 2>/dev/null | python3 -I -c "
+if [ -n "$V" ]; then echo; echo "Extensions for GNOME $V:"; { cat "$(dirname "$0")"/extensions/*/metadata.json; F="$(dirname "$0")/liquid4gnome-bundle.tar.xz"; [ -f "$F" ] && tar -xJOf "$F" --wildcards '*extensions/*/metadata.json' || echo '{"uuid":"(the rest: after downloading the bundle)","shell-version":["'"$V"'"]}'; } 2>/dev/null | python3 -I -c "
 import json,sys
 d=json.JSONDecoder(); t=sys.stdin.read().strip(); i=0
 while i<len(t):
