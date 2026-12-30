@@ -4,6 +4,9 @@ g=lambda *a:subprocess.run(['gsettings',*a],capture_output=True,text=True)
 def lista(k):
     r=g('get','org.gnome.shell',k).stdout.strip().replace('@as ','')
     return ast.literal_eval(r) if r else []
+def pon(k,v):
+    # GNOME reloads the extensions on every write; two reloads at once turn the same one on twice
+    if lista(k)!=v: g('set','org.gnome.shell',k,str(v))
 H=os.path.expanduser('~')
 D=[H+'/.local/share/applications','/usr/local/share/applications','/usr/share/applications','/var/lib/snapd/desktop/applications','/var/lib/flatpak/exports/share/applications',H+'/.local/share/flatpak/exports/share/applications']
 hay=lambda x:any(os.path.exists(f'{d}/{x}') for d in D)
@@ -28,6 +31,7 @@ si=[u for u in N if vale(u)]; no=[u for u in N if not vale(u)]
 # other docks, panels and menus clash: only turned off when ours can load
 choca=['ubuntu-dock@ubuntu.com','dash-to-dock@micxgx.gmail.com','dash-to-panel@jderose9.github.com','arcmenu@arcmenu.com','plank-reloaded','window-list@gnome-shell-extensions.gcampax.github.com','apps-menu@gnome-shell-extensions.gcampax.github.com','places-menu@gnome-shell-extensions.gcampax.github.com'] if 'dash2dock-lite@icedman.github.com' in si else []
 otros=[u for u in lista('enabled-extensions') if u not in si and u not in no and u not in choca and not (ap and 'appindicator' in u)]
-g('set','org.gnome.shell','disabled-extensions',str(sorted(set([u for u in lista('disabled-extensions') if u not in si]+[c for c in choca if meta(c)]))))
-g('set','org.gnome.shell','enabled-extensions',str(otros+si)); g('set','org.gnome.shell','disable-user-extensions','false')
+pon('disabled-extensions',sorted(set([u for u in lista('disabled-extensions') if u not in si]+[c for c in choca if meta(c)])))
+pon('enabled-extensions',otros+si)
+if g('get','org.gnome.shell','disable-user-extensions').stdout.strip()!='false': g('set','org.gnome.shell','disable-user-extensions','false')
 print('GNOME',v,'| dock:',len(fav),'apps | extensions:',len(si)); [print('  NO VERSION FOR THIS GNOME:',u) for u in no]
