@@ -41,7 +41,7 @@ Before you reboot or log out, save your place: tell the owner how to come back (
 `system.sh prism` installs **Prism Download Manager** 1.4.5 from its [GitHub releases](https://github.com/FortoGraphy/prism-download-manager/releases), only if the SHA-256 matches the file that was checked. It is a young project (October 2026) with no independent audit that we know of; the owner knows and wants it. Then:
 
 - Open it once as the owner (`setsid prism >/dev/null 2>&1 &`) and check that its window appears.
-- It adds itself to the programs that start with the session (`~/.config/autostart/Prism.desktop`). Mention it and offer to remove that file.
+- It starts with the session (`~/.config/autostart/Prism.desktop`, which `install.sh` makes sure is there): the owner wants it that way.
 - If a newer version is out, take the `.deb` from the same page, compare it with the checksum published there, and update both in `system.sh`.
 
 The owner browses with **Brave**. If it is missing, offer to install it from [Brave's own repository](https://brave.com/linux/); `apply.sh` pins it in the dock by itself.
@@ -76,7 +76,8 @@ apt remove mintupgrade       # after it succeeds, then reboot
 
 - Tested on the Ubuntu laptop: the look itself, menus, lock screen, dock, notch, terminal, boot image integrity.
 - Tested as a brand-new simulated user claiming to be Linux Mint, in a hidden GNOME 50 session: `install.sh`, running it twice, Mint's branding, pinned folders, VLC, wallpaper rotation.
-- **Not tested on a real Mint**: `system.sh` as a whole (`dns`, `update`, `packages`, `login`, `boot`), LightDM, Cinnamon, NVIDIA or AMD graphics, more than one monitor, screens other than 1920×1080. Read the script before running it, and check each result yourself.
+- Tested on a real desktop PC with Mint 27 (upgraded from 22.3 with `mintupgrade`), GTX 1060 with driver 580, one 1920×1080 screen: `packages`, `prism`, `login` with GDM, `boot`, `install.sh` and the whole look on GNOME 50. Mint has no GNOME of its own: `apt install gnome-session gnome-shell gdm3 gnome-control-center nautilus gnome-terminal xdg-desktop-portal-gnome`, and make GDM the display manager, because the GNOME lock screen does not work with LightDM.
+- **Not tested on a real Mint**: `system.sh dns` and `update`, LightDM, Cinnamon, AMD graphics, more than one monitor, screens other than 1920×1080. Read the script before running it, and check each result yourself.
 
 ## Traps already found
 
