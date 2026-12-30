@@ -44,6 +44,8 @@ terminal-window vte-terminal, vte-terminal { padding: 14px 22px 18px 22px; }
 .terminal-window headerbar.titlebar button:not(.titlebutton):hover { background-color: rgba(255, 255, 255, 0.14); }
 .terminal-window notebook, .terminal-window notebook > stack, .terminal-window > box, terminal-window > box, terminal-window notebook { border: none; box-shadow: none; }
 .terminal-window headerbar.titlebar .title { font-weight: 500; opacity: 0.75; }
+/* only the terminal has blur behind it: any other see-through window mixes its text with what is underneath */
+.background.csd:not(.terminal-window):not(.popup), .background.csd:not(.terminal-window):not(.popup):backdrop { background-color: #242424; }
 /* maximised windows reach the edges of the screen: square corners, or the wallpaper shows through them */
 .maximized decoration, .maximized decoration:backdrop, .background.csd.maximized, .maximized .titlebar, .maximized .titlebar:backdrop,
 .maximized headerbar, .maximized headerbar:backdrop, .maximized headerbar:first-child, .maximized headerbar:last-child,
