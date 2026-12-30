@@ -9,6 +9,7 @@ stop() { echo "STOPPED: $1"; exit 1; }
 needs_install() { [ -f "$L/brand.json" ] || stop "run install.sh first (as $U, without sudo)"; }
 gdm() { /usr/share/gdm/generate-config; }
 G=/usr/share/gdm/dconf/95-liquid4gnome; T=/usr/share/plymouth/themes/liquid4gnome; V=$(uname -r); I=/boot/initrd.img-$V; SG=/etc/lightdm/slick-greeter.conf
+B=/usr/share/backgrounds/liquid4gnome; W=/usr/local/lib/liquid4gnome/login-wallpaper; LU=/etc/systemd/system/liquid4gnome-login
 
 dns() { command -v nmcli >/dev/null || stop "NetworkManager not found"
   [ -s "$K/dns.txt" ] || nmcli -t -f UUID,TYPE con show | grep -E ':(802-11-wireless|802-3-ethernet)$' | cut -d: -f1 | while read -r u; do echo "$u|$(nmcli -g ipv4.dns con show "$u")|$(nmcli -g ipv4.ignore-auto-dns con show "$u")"; done > "$K/dns.txt"
@@ -37,8 +38,19 @@ packages() { $APT update -qq || stop "apt update failed"; mapfile -t P < <(sed '
 prism() { F=$(mktemp -d); chmod 755 "$F"; curl -fsSL -o "$F/prism.deb" https://github.com/FortoGraphy/prism-download-manager/releases/download/v1.4.5/Prism_1.4.5_amd64.deb || stop "download failed"
   echo "8855ed7c219f238074a3a78836259b856661ef3b314b862dfa3b0bada459ddde  $F/prism.deb" | sha256sum -c --quiet || stop "the file is not the one that was checked"; chmod 644 "$F/prism.deb"; $APT install "$F/prism.deb"; rm -rf "$F"; }
 
+# A different landscape on the login screen on every boot, and every 5 minutes for when you log out
+login_wallpapers() { mkdir -p $B/login "$(dirname $W)"; install -m644 "$Q"/liquid/boot/login/*.jpg $B/login/ || { echo "FAILED: login photos, one fixed photo is used"; return; }; chmod 755 $B $B/login
+  cat > $W <<'S'
+#!/bin/bash
+# Picks a random login screen photo, never the one already there
+D=/usr/share/backgrounds/liquid4gnome; N=$(find $D/login -name '*.jpg' ! -name "$(basename "$(readlink $D/login.jpg)")" -printf '%f\n' | shuf -n1)
+[ -n "$N" ] && ln -sfn "login/$N" $D/.new && mv -T $D/.new $D/login.jpg
+S
+  chmod 755 $W; printf '%s\n' '[Unit]' 'Description=Random landscape on the login screen' 'Before=display-manager.service' '[Service]' 'Type=oneshot' "ExecStart=$W" '[Install]' 'WantedBy=graphical.target' > $LU.service
+  printf '%s\n' '[Unit]' 'Description=Change the landscape of the login screen' '[Timer]' 'OnActiveSec=5min' 'OnUnitInactiveSec=5min' 'AccuracySec=30s' '[Install]' 'WantedBy=timers.target' > $LU.timer
+  systemctl daemon-reload; systemctl enable -q liquid4gnome-login.service && systemctl enable -q --now liquid4gnome-login.timer && systemctl start liquid4gnome-login.service && echo "LOGIN WALLPAPERS OK: $(readlink $B/login.jpg)" || echo "FAILED: login wallpapers do not rotate"; }
 login() { needs_install; for i in Cristal MacTahoe MacTahoe-dark MacTahoe-dark-cursors; do rm -rf "/usr/share/icons/$i"; cp -r "$H/.local/share/icons/$i" /usr/share/icons/; chown -R root:root "/usr/share/icons/$i"; chmod -R u=rwX,go=rX "/usr/share/icons/$i"; done
-  install -Dm644 "$L/boot/login.jpg" /usr/share/backgrounds/liquid4gnome/login.jpg; install -Dm644 "$L/boot/logo.svg" /usr/share/backgrounds/liquid4gnome/logo.svg; chmod 755 /usr/share/backgrounds/liquid4gnome
+  install -Dm644 "$L/boot/login.jpg" $B/login.jpg; login_wallpapers; install -Dm644 "$L/boot/logo.svg" /usr/share/backgrounds/liquid4gnome/logo.svg; chmod 755 /usr/share/backgrounds/liquid4gnome
   D=$(basename "$(cat /etc/X11/default-display-manager 2>/dev/null || readlink -f /etc/systemd/system/display-manager.service)" .service)
   case "$D" in
   gdm*) [ -x /usr/share/gdm/generate-config ] && [ -d /usr/share/gdm/dconf ] || stop "this GDM is laid out differently: do it by hand"
@@ -75,7 +87,7 @@ c.write(open(sys.argv[1],'w'),space_around_delimiters=False)
 P
     echo "LOGIN OK (LightDM)";;
   *) stop "display manager '$D' not supported: do it by hand";; esac; }
-undo_login() { [ -e $G ] && { rm -f $G; gdm; }; if [ -e "$K/slick.done" ]; then [ -e "$K/slick-greeter.conf" ] && cp -p "$K/slick-greeter.conf" $SG || rm -f $SG; rm -f "$K/slick.done"; fi; echo "Login screen restored"; }
+undo_login() { [ -e $LU.timer ] && { systemctl disable -q --now liquid4gnome-login.timer; systemctl disable -q liquid4gnome-login.service; rm -f $LU.service $LU.timer $W; systemctl daemon-reload; }; [ -e $G ] && { rm -f $G; gdm; }; if [ -e "$K/slick.done" ]; then [ -e "$K/slick-greeter.conf" ] && cp -p "$K/slick-greeter.conf" $SG || rm -f $SG; rm -f "$K/slick.done"; fi; echo "Login screen restored"; }
 
 boot() { needs_install; command -v update-initramfs >/dev/null && command -v lsinitramfs >/dev/null || stop "this system does not use initramfs-tools: do it by hand"
   [ -f "$I" ] || stop "$I not found"; ls /usr/lib/*/plymouth/two-step.so >/dev/null 2>&1 || stop "the plymouth two-step module is missing (package plymouth-theme-spinner or plymouth-themes)"

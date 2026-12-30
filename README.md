@@ -35,7 +35,7 @@ The logo and the accent colour are picked from the system you are running and us
 Anything not on the list gets Tux 🐧. Want to force one? `python3 ~/.local/share/liquid4gnome/branding.py fedora`
 
 ### 🇪🇸 50 landscapes of Spain
-Mountains, coasts, volcanoes, forests and villages that change **every 5 minutes**, in random order, shuffled again on every login.
+Mountains, coasts, volcanoes, forests and villages that change **every 5 minutes**, in random order, shuffled again on every login — on the desktop and on the lock screen. The login screen gets a different one, blurred, on every boot.
 
 ![Wallpapers](docs/screenshots/wallpapers.jpg)
 
@@ -96,7 +96,7 @@ Upgrades every package, Flatpak and snap, and **stops if the upgrade wants to re
 | `system.sh update` | Upgrades everything installed |
 | `system.sh packages` | Installs [`packages.txt`](packages.txt) — open it and delete what you do not want |
 | `system.sh prism` | Installs [Prism Download Manager](https://github.com/FortoGraphy/prism-download-manager), after verifying its SHA-256 |
-| `system.sh login` | Icons, wallpaper and logo on the login screen (GDM, or LightDM with slick-greeter) |
+| `system.sh login` | Icons, logo and a different landscape on every boot on the login screen (GDM, or LightDM with slick-greeter) |
 | `system.sh boot` | Boot splash with your logo; checks that the new boot image has every driver of the old one, or puts the old one back |
 | `system.sh cleanup` | `autoremove`, showing the list first |
 
