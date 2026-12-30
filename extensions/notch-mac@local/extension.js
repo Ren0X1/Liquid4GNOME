@@ -152,7 +152,7 @@ export default class NotchMac extends Extension {
 
     // Botones de la ventana maximizada en la barra; su barra de titulo la esconde glass.sh con CSS
     _ponerLuces() {
-        this._maxi = null;
+        this._maxi = null; this._propios = new WeakMap();
         this._luces = new St.BoxLayout({style_class: 'notch-luces', y_align: CEN, visible: false});
         for (const [clase, nombre, f] of [
             ['roja', 'Cerrar', v => v.delete(global.get_current_time())],
@@ -169,12 +169,26 @@ export default class NotchMac extends Extension {
     _mirarLuces(monitor) {
         const activo = global.workspace_manager.get_active_workspace();
         const vale = v => !!v && v.is_maximized() && !v.is_fullscreen() && !v.minimized && v.can_close() &&
-            v.get_monitor() === monitor?.index && v.located_on_workspace(activo);
+            v.get_monitor() === monitor?.index && v.located_on_workspace(activo) && !this._conBotones(v);
         // Con un menu de la barra abierto ninguna ventana tiene el foco: se conserva la ultima
         const v = global.display.focus_window ?? this._maxi;
         this._maxi = !Main.overview.visible && !Main.sessionMode.isLocked && vale(v) ? v : null;
         if (this._maxi) Main.panel._leftBox.set_child_at_index(this._luces, 0);
         this._luces.visible = !!this._maxi;
+    }
+
+    // Brave, Firefox, Electron y los programas Qt dibujan sus propios botones y no siguen el CSS de GTK: ahi no se repiten.
+    // Se sabe por las bibliotecas que tiene cargadas; si no se puede leer, se muestran, para que nunca falten
+    _conBotones(v) {
+        if (!this._propios.has(v)) {
+            let si = false;
+            try {
+                const [, d] = GLib.file_get_contents(`/proc/${v.get_pid()}/maps`);
+                si = /icudtl\.dat|libxul\.so|libQt[56]Gui/.test(new TextDecoder().decode(d));
+            } catch {}
+            this._propios.set(v, si);
+        }
+        return this._propios.get(v);
     }
 
     _clase(nombre, poner) {
@@ -235,7 +249,7 @@ export default class NotchMac extends Extension {
 
     disable() {
         Shell.WindowTracker.get_default().disconnectObject(this);
-        this._luces.destroy(); this._luces = this._maxi = null;
+        this._luces.destroy(); this._luces = this._maxi = this._propios = null;
         this._app.destroy(); this._app = this._appTexto = this._enUso = this._fondo = null;
         for (const t of ['_reloj', '_espera', '_pendiente'])
             if (this[t]) { GLib.source_remove(this[t]); this[t] = 0; }
