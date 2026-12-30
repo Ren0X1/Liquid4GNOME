@@ -171,7 +171,9 @@ export default class NotchMac extends Extension {
         const vale = v => !!v && v.is_maximized() && !v.is_fullscreen() && !v.minimized && v.can_close() &&
             v.get_monitor() === monitor?.index && v.located_on_workspace(activo) && !this._conBotones(v);
         // Con un menu de la barra abierto ninguna ventana tiene el foco: se conserva la ultima
-        const v = global.display.focus_window ?? this._maxi;
+        let v = global.display.focus_window ?? this._maxi;
+        // Un aviso o dialogo encima no le quita los botones a su ventana
+        while (v && !v.is_maximized() && v.get_transient_for()) v = v.get_transient_for();
         this._maxi = !Main.overview.visible && !Main.sessionMode.isLocked && vale(v) ? v : null;
         if (this._maxi) Main.panel._leftBox.set_child_at_index(this._luces, 0);
         this._luces.visible = !!this._maxi;
@@ -180,15 +182,31 @@ export default class NotchMac extends Extension {
     // Brave, Firefox, Electron y los programas Qt dibujan sus propios botones y no siguen el CSS de GTK: ahi no se repiten.
     // Se sabe por las bibliotecas que tiene cargadas; si no se puede leer, se muestran, para que nunca falten
     _conBotones(v) {
+        // Programas X11 como VLC: la barra de titulo se la pone GNOME con GTK, y ahi glass.sh tambien esconde los botones
+        if (v.decorated) return false;
         if (!this._propios.has(v)) {
             let si = false;
             try {
                 const [, d] = GLib.file_get_contents(`/proc/${v.get_pid()}/maps`);
-                si = /icudtl\.dat|libxul\.so|libQt[56]Gui/.test(new TextDecoder().decode(d));
+                const m = new TextDecoder().decode(d), xul = m.match(/(\/\S*)\/libxul\.so/);
+                si = xul ? !this._barraSistema(xul[1]) : /icudtl\.dat|libQt[56]Gui/.test(m);
             } catch {}
             this._propios.set(v, si);
         }
         return this._propios.get(v);
+    }
+
+    // Firefox puede usar la barra de titulo del sistema, la que esconde glass.sh: asi viene en Linux Mint (distribution.ini).
+    // Lo que haya elegido el usuario en su perfil manda
+    _barraSistema(dir) {
+        const lee = r => { try { return new TextDecoder().decode(GLib.file_get_contents(r)[1]); } catch { return ''; } };
+        let v = lee(`${dir}/distribution/distribution.ini`).match(/^browser\.tabs\.inTitlebar=(\d)/m)?.[1];
+        if (!/firefox/.test(dir)) return v === '0';
+        for (const base of ['.mozilla/firefox', '.config/mozilla/firefox', 'snap/firefox/common/.mozilla/firefox']) {
+            const raiz = `${GLib.get_home_dir()}/${base}`, perfil = lee(`${raiz}/installs.ini`).match(/^Default=(.+)$/m)?.[1];
+            if (perfil) v = lee(`${raiz}/${perfil}/prefs.js`).match(/"browser\.tabs\.inTitlebar", (\d)/)?.[1] ?? v;
+        }
+        return v === '0';
     }
 
     _clase(nombre, poner) {
