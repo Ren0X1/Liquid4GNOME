@@ -50,6 +50,8 @@ terminal-window vte-terminal, vte-terminal { padding: 14px 22px 18px 22px; }
 .maximized decoration, .maximized decoration:backdrop, .background.csd.maximized, .maximized .titlebar, .maximized .titlebar:backdrop,
 .maximized headerbar, .maximized headerbar:backdrop, .maximized headerbar:first-child, .maximized headerbar:last-child,
 .maximized headerbar.titlebar, .maximized headerbar.titlebar:backdrop, .maximized .titlebar headerbar { border-radius: 0; }
+/* selection on the desktop in blue: desktop-icons-ng takes the colour from a loose .view, the only one without a position */
+.view:not(:nth-child(n)) { color: #0a84ff; }
 /* maximised: the notch extension puts the window buttons on the top bar, so a title bar with nothing else goes away */
 /* GTK reserves the height of the title even when it is hidden: the negative margin takes it back */
 .maximized headerbar.default-decoration, .maximized headerbar.default-decoration:backdrop { min-height: 19px; margin-top: -18px; padding: 0; border: none; box-shadow: none; background: #242424; }

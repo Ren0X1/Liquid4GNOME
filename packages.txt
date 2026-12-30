@@ -12,6 +12,8 @@ xdg-utils
 fontconfig
 gnome-terminal
 gnome-tweaks
+# Icons on the desktop and selecting them with the mouse (Ubuntu already has it)
+gnome-shell-ubuntu-extensions
 fastfetch
 eza
 bat

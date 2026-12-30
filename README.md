@@ -22,6 +22,7 @@ GNOME can look stunning, but getting there usually means a dozen extensions that
 - 💧 **Liquid Glass menus** — quick settings, calendar, notifications and app menus refract and blur what is really behind them.
 - 🚢 **A dock that magnifies** under the pointer, floats above the edge and hides when a window needs the space.
 - 🕳️ **A notch that does something** — hover it for the time, the battery and whatever is playing, with artwork and controls.
+- 🖱️ **A desktop you can use** — icons, right click and selecting with the mouse, also outside Ubuntu.
 - 🚦 **One bar when maximised** — the window buttons move up to the top bar and the empty title bar goes away.
 - 📏 **A smart top bar** — clear over the wallpaper, darker as soon as there are windows, with the name of the current app and its menu.
 - 🔴🟡🟢 **Window buttons on the left**, rounded corners and the magic lamp effect when you minimise.

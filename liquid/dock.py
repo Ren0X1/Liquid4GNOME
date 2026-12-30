@@ -27,6 +27,12 @@ vale=lambda u:(m:=meta(u)) and v in [str(x).split('.')[0] for x in m.get('shell-
 N=['user-theme@gnome-shell-extensions.gcampax.github.com','date-menu-formatter@marcinjakubowski.github.com','dash2dock-lite@icedman.github.com','blur-my-shell@aunetx','logomenu@aryan_k','just-perfection-desktop@just-perfection','compiz-alike-magic-lamp-effect@hermes83.github.com','rounded-window-corners@fxgn','notch-mac@local']
 ap=next((u for u in ('ubuntu-appindicators@ubuntu.com','appindicatorsupport@rgcjonas.gmail.com') if vale(u)),None)
 N+=[ap] if ap else []
+# icons on the desktop and selecting them with the mouse: GNOME has neither. Ubuntu brings it turned on
+ding='ding@rastersoft.com'
+if vale(ding):
+    N.append(ding)
+    if ding not in lista('enabled-extensions') and 'ubuntu' not in os.environ.get('XDG_CURRENT_DESKTOP','').lower():
+        for k in ('show-home','show-trash','show-volumes'): g('set','org.gnome.shell.extensions.ding',k,'false')
 si=[u for u in N if vale(u)]; no=[u for u in N if not vale(u)]
 # other docks, panels and menus clash: only turned off when ours can load
 choca=['ubuntu-dock@ubuntu.com','dash-to-dock@micxgx.gmail.com','dash-to-panel@jderose9.github.com','arcmenu@arcmenu.com','plank-reloaded','window-list@gnome-shell-extensions.gcampax.github.com','apps-menu@gnome-shell-extensions.gcampax.github.com','places-menu@gnome-shell-extensions.gcampax.github.com'] if 'dash2dock-lite@icedman.github.com' in si else []

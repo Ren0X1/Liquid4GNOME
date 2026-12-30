@@ -2,7 +2,8 @@
 # Hidden, isolated desktop to try the look without touching the real session. Usage: preview.sh OUTPUT_DIR (optional OUTPUT_DIR/steps.sh)
 O=$1; T=$(mktemp -d); mkdir -p "$O" "$T/run" "$T/cfg" ; chmod 700 "$T/run"
 cp -a ~/.config/gtk-4.0 ~/.config/gtk-3.0 "$T/cfg/" 2>/dev/null; mkdir -p "$T/cfg/dconf"; cp ~/.config/dconf/user "$T/cfg/dconf/"; cp ~/.config/user-dirs.dirs ~/.config/mimeapps.list "$T/cfg/" 2>/dev/null; cp -a ~/.config/fastfetch "$T/cfg/" 2>/dev/null
-[ -e /usr/share/gnome-shell/modes/ubuntu.json ] && export GNOME_SHELL_SESSION_MODE=ubuntu XDG_CURRENT_DESKTOP=ubuntu:GNOME || export XDG_CURRENT_DESKTOP=GNOME
+# Same mode as the real session: on Ubuntu "ubuntu", which also turns on its own extensions
+[[ "$XDG_CURRENT_DESKTOP" = *ubuntu* ]] && export GNOME_SHELL_SESSION_MODE=ubuntu XDG_CURRENT_DESKTOP=ubuntu:GNOME || export XDG_CURRENT_DESKTOP=GNOME
 export XDG_RUNTIME_DIR=$T/run XDG_CONFIG_HOME=$T/cfg XDG_SESSION_TYPE=wayland O T
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS GNOME_TERMINAL_SCREEN GNOME_TERMINAL_SERVICE
 timeout -k 5 ${LIMIT:-90} dbus-run-session -- bash -c '
