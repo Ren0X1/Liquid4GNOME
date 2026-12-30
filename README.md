@@ -23,6 +23,7 @@ GNOME can look stunning, but getting there usually means a dozen extensions that
 - 🚢 **A dock that magnifies** under the pointer, floats above the edge and hides when a window needs the space.
 - 🕳️ **A notch that does something** — hover it for the time, the battery and whatever is playing, with artwork and controls.
 - 🖱️ **A desktop you can use** — icons, right click and selecting with the mouse, also outside Ubuntu.
+- 🌈 **Lights that match** — optional: an RGB keyboard and mouse take the colour of each wallpaper, through OpenRGB.
 - 🚦 **One bar when maximised** — the window buttons move up to the top bar and the empty title bar goes away.
 - 📏 **A smart top bar** — clear over the wallpaper, darker as soon as there are windows, with the name of the current app and its menu.
 - 🔴🟡🟢 **Window buttons on the left**, rounded corners and the magic lamp effect when you minimise.
@@ -124,6 +125,7 @@ Top bar, notch, window styles and icons, nothing else: no programs, no `sudo`, a
 |------|-----|
 | 🖼️ **Next wallpaper** | `~/.local/share/liquid4gnome/wallpapers.sh next` (`stop` keeps the current one, `start` resumes) |
 | 📷 **Your own photos** | Drop `.jpg` files into `~/.local/share/backgrounds/Liquid4GNOME/` |
+| 🌈 **RGB lights** | `~/.local/share/liquid4gnome/lights.sh start` (or `stop`). It needs [OpenRGB](https://openrgb.org) with its udev rules; it starts by itself on every login |
 | ⏱️ **Interval** | `EVERY` (seconds) at the top of `wallpapers.sh`, then `wallpapers.sh start` |
 | 🎨 **Logo and colour** | `python3 ~/.local/share/liquid4gnome/branding.py <distro>`, then `apply.sh` |
 | 💧 **Glass** | Tint, blur and opacity live in `glass.sh`; run `apply.sh` afterwards |
