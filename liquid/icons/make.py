@@ -36,6 +36,7 @@ I={'file-manager':base('#4cc3ff','#1f6bf2',carpeta),
  'org.gnome.Software':base(C1,C2,bolsa+cof2(32,36.500,7.600,C2)),
  'system-software-update':base(C1,C2,bolsa+flecha('M48 53.500V42.800M43.600 47 48 42.500 52.400 47')),
  'system-software-install':base(C1,C2,bolsa+flecha('M48 42.500V53.200M43.600 49 48 53.500 52.400 49')),
+ 'software-properties':base(C1,C2,bolsa+f'<circle cx="48" cy="48" r="11" fill="#fff"/><circle cx="48" cy="48" r="6.4" fill="none" stroke="{C2}" stroke-width="2.6" stroke-dasharray="2.5 2.526"/><circle cx="48" cy="48" r="4" fill="none" stroke="{C2}" stroke-width="2.6"/>'),
  'org.gnome.DiskUtility':base('#6b7685','#2a3038',disco)}
 I['softwarecenter']=I['org.gnome.Software']  # the name behind mintinstall, snap-store, discover...
 for k,v in I.items(): open(f'{D}/apps/scalable/{k}.svg','w').write(v)
