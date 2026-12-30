@@ -85,7 +85,8 @@ apt remove mintupgrade       # after it succeeds, then reboot
 
 - **Extensions load only at login.** `install.sh` leaves a one-time autostart that applies the rest on the next login. Do not turn off a dock or a panel while its replacement cannot load yet: the owner is left with nothing on screen and will not like it.
 - **Letters far apart in the terminal** mean that the running terminal does not know the font that was just installed. Close every terminal window, or log out.
-- Maximised windows: `notch-mac@local` shows the three window buttons on the top bar and `liquid/glass.sh` hides the window's own ones. They go together: without the extension (or in a Cinnamon session of the same user) maximised GTK windows have no buttons of their own; double click on the bar or `Super+↓` restores them.
+- Maximised windows: `notch-mac@local` shows the three window buttons on the top bar and `liquid/glass.sh` hides the window's own ones. They go together: `glass.sh` leaves them alone when the extension is not installed, but in a Cinnamon session of a user who has both, maximised GTK windows show no buttons; double click on the bar or `Super+↓` restores them.
+- On a computer that already has the look, bring only the fixes with `git pull --ff-only && bash update.sh`, not `install.sh`. If the owner changed `glass.sh` there, compare it with the copy in `backup/update-*` first.
 - CSS that competes with Blur my Shell must live in `notch-mac@local/stylesheet.css`: extension stylesheets win over the theme.
 - The user theme is switched off on the lock screen. That is why the notch extension also runs in `unlock-dialog` and styles the big clock.
 - Dash2Dock Animated and the magic lamp effect fight over minimising unless `lamp-app-animation` is `true`. `apply.sh` sets it.

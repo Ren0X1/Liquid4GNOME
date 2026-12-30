@@ -112,6 +112,12 @@ Your previous settings, `.zshrc` and GTK styles are saved in `~/.local/share/liq
 
 To use the new shell everywhere: `chsh -s $(command -v zsh)`.
 
+### 🔄 Already installed? Only the fixes
+```bash
+git pull --ff-only && bash update.sh
+```
+Top bar, notch, window styles and icons, nothing else: no programs, no `sudo`, and the previous files are kept in `~/.local/share/liquid4gnome/backup/`. Log out and back in afterwards.
+
 ### 4️⃣ Make it yours
 | What | How |
 |------|-----|
@@ -131,6 +137,7 @@ To use the new shell everywhere: `chsh -s $(command -v zsh)`.
 Liquid4GNOME/
 ├── check.sh                     # 🔎 what this computer has (read-only)
 ├── install.sh                   # 🎨 the look, for your user
+├── update.sh                    # 🔄 only the fixes, where it is already installed
 ├── system.sh                    # 🔧 admin steps: DNS, updates, programs, login, boot
 ├── cinnamon.sh                  # 🌿 reduced version for Cinnamon
 ├── uninstall.sh                 # ↩️ puts everything back
