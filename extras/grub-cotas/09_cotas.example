@@ -1,0 +1,54 @@
+#!/bin/sh
+# Menu Cotas: solo Windows y Ubuntu. Los demas kernels quedan en $prefix/recuperacion.cfg
+# (en el menu: pulsar c, escribir "recupera" e Intro).
+set -e
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+SALIDA_REC="${COTAS_REC:-/boot/grub/recuperacion.cfg}"
+RAIZ=$(findmnt -no UUID /)
+ESP=$(findmnt -no UUID /boot/efi)
+WIN=/EFI/Microsoft/Boot/bootmgfw.efi
+ICO_W=$(printf '\356\200\200'); ICO_U=$(printf '\356\200\201')
+KERNELS=""
+for k in $(ls -1 /boot/vmlinuz-* | sed 's#.*/vmlinuz-##' | sort -rV); do
+  [ -e "/boot/initrd.img-$k" ] && KERNELS="$KERNELS $k"
+done
+ULTIMO=$(echo $KERNELS | cut -d' ' -f1)
+[ -n "$RAIZ" ] && [ -n "$ESP" ] && [ -n "$ULTIMO" ] || { echo "cotas: faltan datos" >&2; exit 1; }
+entrada() { # titulo id kernel opciones
+cat <<EOF
+menuentry '$1' --class ubuntu --id '$2' {
+	insmod all_video
+	insmod gzio
+	insmod part_gpt
+	insmod ext2
+	set gfxpayload=keep
+	search --no-floppy --fs-uuid --set=root $RAIZ
+	linux /boot/vmlinuz-$3 root=UUID=$RAIZ ro $4
+	initrd /boot/initrd.img-$3
+}
+EOF
+}
+cat <<EOF
+function recupera {
+	configfile \$prefix/recuperacion.cfg
+}
+menuentry '${ICO_W}Windows' --class windows --id 'cotas-windows' {
+	insmod part_gpt
+	insmod fat
+	insmod chain
+	search --no-floppy --fs-uuid --set=root $ESP
+	chainloader $WIN
+}
+EOF
+entrada "${ICO_U}Ubuntu" cotas-ubuntu "$ULTIMO" "$GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT \$vt_handoff"
+{
+  echo 'unset theme'
+  echo 'set timeout=-1'
+  for k in $KERNELS; do
+    entrada "Ubuntu, kernel $k" "rec-$k" "$k" "$GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT"
+    entrada "Ubuntu, kernel $k (modo recuperacion)" "rec-$k-r" "$k" "recovery nomodeset $GRUB_CMDLINE_LINUX"
+  done
+  echo "menuentry 'Configuracion UEFI' { fwsetup }"
+  echo "menuentry 'Volver' { configfile \$prefix/grub.cfg }"
+} > "$SALIDA_REC.nuevo"
+grub-script-check "$SALIDA_REC.nuevo" && mv "$SALIDA_REC.nuevo" "$SALIDA_REC"

@@ -1,0 +1,87 @@
+{
+ "linuxmint": {
+  "nombre": "Linux Mint",
+  "glifo": "f30e",
+  "color": "#86BE43"
+ },
+ "ubuntu": {
+  "nombre": "Ubuntu",
+  "glifo": "f31b",
+  "color": "#E95420"
+ },
+ "debian": {
+  "nombre": "Debian",
+  "glifo": "f306",
+  "color": "#E0245E"
+ },
+ "fedora": {
+  "nombre": "Fedora",
+  "glifo": "f30a",
+  "color": "#51A2DA"
+ },
+ "arch": {
+  "nombre": "Arch Linux",
+  "glifo": "f303",
+  "color": "#1793D1"
+ },
+ "manjaro": {
+  "nombre": "Manjaro",
+  "glifo": "f312",
+  "color": "#35BFA4"
+ },
+ "opensuse": {
+  "nombre": "openSUSE",
+  "glifo": "f314",
+  "color": "#73BA25"
+ },
+ "pop": {
+  "nombre": "Pop!_OS",
+  "glifo": "f32a",
+  "color": "#48B9C7"
+ },
+ "zorin": {
+  "nombre": "Zorin OS",
+  "glifo": "f32f",
+  "color": "#15A6F0"
+ },
+ "elementary": {
+  "nombre": "elementary OS",
+  "glifo": "f309",
+  "color": "#64BAFF"
+ },
+ "endeavouros": {
+  "nombre": "EndeavourOS",
+  "glifo": "f322",
+  "color": "#8F6BD8"
+ },
+ "kali": {
+  "nombre": "Kali Linux",
+  "glifo": "f327",
+  "color": "#5C9DFF"
+ },
+ "nixos": {
+  "nombre": "NixOS",
+  "glifo": "f313",
+  "color": "#7EBAE4"
+ },
+ "gentoo": {
+  "nombre": "Gentoo",
+  "glifo": "f30d",
+  "color": "#A79CE0"
+ },
+ "rocky": {
+  "nombre": "Rocky Linux",
+  "glifo": "f32b",
+  "color": "#10B981"
+ },
+ "almalinux": {
+  "nombre": "AlmaLinux",
+  "glifo": "f31d",
+  "color": "#5FA8FF"
+ },
+ "linux": {
+  "nombre": "Linux",
+  "glifo": "f31a",
+  "color": "#D9DCE6"
+ }
+}

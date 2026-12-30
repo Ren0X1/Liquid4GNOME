@@ -1,0 +1,1 @@
+{"uuid": "notch-mac@local", "name": "Notch Mac", "description": "Notch tipo MacBook: al pasar el raton muestra hora, bateria y musica. Hecho a medida (estilo-mac).", "shell-version": ["50"], "url": "", "session-modes": ["user", "unlock-dialog"]}

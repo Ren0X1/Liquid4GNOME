@@ -1,0 +1,37 @@
+# Installed by "sudo bash system.sh packages". Delete the lines you do not want.
+# Needed
+zsh
+git
+curl
+rsync
+python3-gi
+gir1.2-gdkpixbuf-2.0
+librsvg2-common
+dconf-cli
+xdg-utils
+fontconfig
+gnome-terminal
+gnome-tweaks
+fastfetch
+eza
+bat
+fzf
+wl-clipboard
+# Multimedia: VLC becomes the default for everything
+vlc
+ffmpeg
+libavcodec-extra
+shotwell
+audacity
+# Tools
+gnome-sushi
+gnome-network-displays
+resources
+timeshift
+htop
+smartmontools
+7zip
+unrar
+qbittorrent
+rclone
+flatpak

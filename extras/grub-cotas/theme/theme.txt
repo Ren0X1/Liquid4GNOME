@@ -1,0 +1,48 @@
+# Cotas - mapa topografico monocromo. Pensado para 1920x1080.
+title-text: ""
+desktop-image: "fondo.png"
+desktop-color: "#0c0c0c"
+terminal-font: "Cotas Regular 30"
+
++ boot_menu {
+    left = 660
+    top = 248
+    width = 600
+    height = 640
+    item_font = "Cotas Regular 70"
+    item_color = "#bdbdbd"
+    selected_item_color = "#0c0c0c"
+    item_height = 138
+    item_spacing = 302
+    item_padding = 0
+    item_icon_space = 0
+    icon_width = 0
+    icon_height = 0
+    item_pixmap_style = "item_*.png"
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
++ label {
+    id = "__timeout__"
+    left = 660
+    top = 1006
+    width = 600
+    align = "center"
+    font = "Cotas Regular 30"
+    color = "#eeeeee"
+    text = "arranque en %d s"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 0
+    top = 1070
+    width = 1920
+    height = 10
+    fg_color = "#f2f2f2"
+    bg_color = "#2b2b2b"
+    border_color = "#2b2b2b"
+    font = "Cotas Regular 30"
+    text = ""
+}

@@ -1,0 +1,59 @@
+#!/bin/bash
+# Liquid Glass materials and distro logo. Called at the end of apply.sh
+s() { if gsettings range "$1" "$2" >/dev/null 2>&1; then gsettings set "$@" || echo "FAILED: $*"; else echo "skipped (not on this system): $1 $2"; fi; }
+X=~/.local/share/gnome-shell/extensions
+e() { local d=$1; shift; [ -d "$X/$d/schemas" ] || { echo "skipped (extension missing): $d"; return; }; if gsettings --schemadir "$X/$d/schemas" range "$1" "$2" >/dev/null 2>&1; then gsettings --schemadir "$X/$d/schemas" set "$@" || echo "FAILED: $*"; else echo "skipped (other version): $1 $2"; fi; }
+B=org.gnome.shell.extensions.blur-my-shell; b() { local c=$1; shift; e blur-my-shell@aunetx $B${c:+.$c} "$@"; }
+[ -f ~/.local/share/icons/Cristal/index.theme ] && s org.gnome.desktop.interface icon-theme Cristal
+s org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11'
+python3 ~/.local/share/liquid4gnome/branding.py
+# Materials: refracting glass for menus, soft blur for windows
+[ -d "$X/blur-my-shell@aunetx/schemas" ] && b '' pipelines "$(python3 -I - "$(gsettings --schemadir $X/blur-my-shell@aunetx/schemas get $B pipelines)" <<'P'
+import re,sys
+t=sys.argv[1]
+menu="'pipeline_cristal': {'name': <'Glass'>, 'effects': <[<{'type': <'refraction'>, 'id': <'effect_cristal'>, 'params': <{'blur_radius': <30.0>, 'tint': <0.74>, 'tint_color': <(0.08, 0.09, 0.13, 1.0)>, 'edge_size': <26.0>, 'gloss': <0.75>, 'specular_strength': <0.25>, 'edge_shadow': <0.35>, 'shadow': <0.2>, 'rgb_fringing': <0.1>}>}>]>}"
+vent="'pipeline_cristal_ventana': {'name': <'Glass windows'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_ventana'>, 'params': <{'unscaled_radius': <45>, 'brightness': <0.85>}>}>]>}"
+bloq="'pipeline_cristal_bloqueo': {'name': <'Glass lock screen'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_bloqueo'>, 'params': <{'unscaled_radius': <4>, 'brightness': <0.82>}>}>]>}"
+def quitar(t,k):
+    a=t.find(k+':')
+    if a<0: return t
+    b=t.index('{',a); n=0
+    for c in range(b,len(t)):
+        n+=(t[c]=='{')-(t[c]=='}')
+        if n==0: break
+    return re.sub(r',\s*,',',',t[:a]+t[c+1:]).replace('{, ','{').replace(', }','}')
+for n,p in (("'pipeline_cristal'",menu),("'pipeline_cristal_ventana'",vent),("'pipeline_cristal_bloqueo'",bloq)):
+    t=quitar(t,n).rstrip()[:-1]+', '+p+'}'
+print(t)
+P
+)"
+b popup pipeline-auto-mode false; b popup pipeline pipeline_cristal
+b applications pipeline-auto-mode false; b applications pipeline pipeline_cristal_ventana; b applications static-blur true
+b applications opacity 255; b applications dynamic-opacity false; b applications corner-radius 24
+b applications whitelist "['org.gnome.Terminal', 'gnome-terminal-server', 'org.gnome.Nautilus', 'org.gnome.Settings', 'shotwell', 'Shotwell', 'org.gnome.Shotwell']"; b applications blur true
+# Terminal
+P=org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:3ac05e00-26a0-4000-8000-0000000000ac/
+s $P font 'JetBrainsMono Nerd Font 12'; s $P background-color '#0B0D14'; s $P background-transparency-percent 48; s $P foreground-color '#F5F5F7'
+s $P cursor-background-color "$(python3 -I -c "import json,os;print(json.load(open(os.path.expanduser('~/.local/share/liquid4gnome/brand.json')))['color'])" 2>/dev/null || echo '#E95420')"; s $P cell-height-scale 1.15; s $P default-size-columns 104; s $P default-size-rows 27
+G=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css; mkdir -p "$(dirname "$G")"; touch "$G"; sed -i '/liquid4gnome: padding/,$d; /liquid4gnome-glass/,$d' "$G"; cat >> "$G" <<'C'
+/* liquid4gnome-glass: the terminal and its header bar are one sheet of glass */
+terminal-window vte-terminal, vte-terminal { padding: 14px 22px 18px 22px; }
+.terminal-window headerbar.titlebar, .terminal-window headerbar.titlebar.default-decoration, .terminal-window headerbar.titlebar.default-decoration:backdrop, .terminal-window headerbar.titlebar:backdrop, terminal-window.background.csd headerbar.titlebar:backdrop, terminal-window.background.csd:backdrop headerbar.titlebar {
+  background-image: none; background-color: rgba(11, 13, 20, 0.52); border: none; box-shadow: inset 0 1px rgba(255, 255, 255, 0.22); }
+.terminal-window headerbar.titlebar button:not(.titlebutton) { background-color: transparent; background-image: none; border: none; box-shadow: none; }
+.terminal-window headerbar.titlebar button:not(.titlebutton):hover { background-color: rgba(255, 255, 255, 0.14); }
+.terminal-window notebook, .terminal-window notebook > stack, .terminal-window > box, terminal-window > box, terminal-window notebook { border: none; box-shadow: none; }
+.terminal-window headerbar.titlebar .title { font-weight: 500; opacity: 0.75; }
+C
+for v in Dark Light; do C=~/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css; [ -f "$C" ] && sed -i '/liquid4gnome-glass/,$d' "$C"; done
+# Lock screen: almost sharp photo, big clock, glass password box
+b lockscreen pipeline-auto-mode false; b lockscreen pipeline pipeline_cristal_bloqueo
+# Sidebar: selected folder in white on blue
+for G in ${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk-{Dark,Light}.css; do [ -f "$G" ] || continue; sed -i '/liquid4gnome-glass/,$d' "$G"; cat >> "$G" <<'C'
+/* liquid4gnome-glass: selected folder */
+/* hide the truncated title next to the search button */
+.sidebar-pane headerbar windowtitle, .sidebar-pane headerbar windowtitle label, .sidebar-pane headerbar .title { opacity: 0; font-size: 1px; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected, .sidebar-pane list.navigation-sidebar:not(.view) > row:selected { background-color: alpha(@accent_bg_color, 0.85); color: #ffffff; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected label, .nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected image { color: #ffffff; }
+C
+done

@@ -1,0 +1,47 @@
+.notch-forma { background-color: transparent; color: #ffffff; }
+/* version anterior, hasta volver a iniciar sesion */
+.notch-mac { background-color: #000000; border-radius: 0 0 16px 16px; color: #ffffff; }
+.notch-mac.abierto { border-radius: 0 0 30px 30px; }
+.notch-camara { width: 9px; height: 9px; border-radius: 5px; background-color: #10142a; border: 1px solid #23284a; }
+.notch-mini { icon-size: 14px; color: #32D74B; }
+.notch-dentro { padding: 16px 35px 18px 35px; spacing: 14px; }
+.notch-hora { font-size: 30px; font-weight: 600; }
+.notch-fecha { font-size: 13px; color: #AEAEB2; }
+.notch-bateria { font-size: 14px; font-weight: 600; }
+.notch-bateria-icono { icon-size: 20px; }
+.notch-portada { icon-size: 50px; border-radius: 10px; }
+.notch-titulo { font-size: 14px; font-weight: 600; }
+.notch-artista { font-size: 12px; color: #AEAEB2; }
+.notch-boton { padding: 8px; border-radius: 99px; background-color: transparent; color: #ffffff; }
+.notch-boton:hover { background-color: rgba(255,255,255,0.16); }
+.notch-boton StIcon { icon-size: 22px; }
+.notch-app { font-weight: 700; padding: 0 2px; }
+/* liquid4gnome-glass: botones del menu de bateria y ajustes, todos iguales */
+.quick-settings { padding: 16px !important; }
+.quick-settings .quick-settings-grid { spacing-rows: 10px; spacing-columns: 10px; }
+.quick-settings .quick-toggle, .quick-settings .quick-toggle:checked, .quick-settings .quick-settings-grid .quick-toggle:checked, .quick-settings .quick-toggle-has-menu, .quick-settings .quick-toggle-has-menu:checked { min-width: 190px !important; max-width: 190px !important; min-height: 52px !important; padding: 0 !important; border: none !important; border-radius: 26px !important; background-color: rgba(255, 255, 255, 0.11) !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22) !important; color: #ffffff !important; }
+.quick-settings .quick-toggle:hover, .quick-settings .quick-toggle:focus, .quick-settings .quick-toggle-has-menu:hover { background-color: rgba(255, 255, 255, 0.17) !important; }
+.quick-settings .quick-toggle > StBoxLayout { padding: 0 12px 0 8px !important; spacing: 10px; }
+.quick-settings .quick-toggle .quick-toggle-icon { icon-size: 17px; min-width: 36px !important; min-height: 36px !important; border-radius: 18px !important; background-color: rgba(255, 255, 255, 0.16) !important; color: #ffffff !important; }
+.quick-settings .quick-toggle:checked .quick-toggle-icon { background-color: -st-accent-color !important; color: #ffffff !important; }
+.quick-settings .quick-toggle .quick-toggle-title { font-size: 10pt; font-weight: 600; }
+.quick-settings .quick-toggle .quick-toggle-subtitle { font-size: 8.5pt; color: rgba(255, 255, 255, 0.65) !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle, .quick-settings .quick-toggle-has-menu .quick-toggle:hover, .quick-settings .quick-toggle-has-menu .quick-toggle:focus, .quick-settings .quick-toggle-has-menu .quick-toggle:active, .quick-settings .quick-toggle-has-menu .quick-toggle:checked, .quick-settings .quick-toggle-has-menu .quick-toggle:checked:hover, .quick-settings .quick-toggle-has-menu .quick-toggle:checked:focus { min-width: 0 !important; background-color: transparent !important; box-shadow: none !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle > StBoxLayout { padding-right: 0 !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button, .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:checked, .quick-settings .quick-toggle-has-menu .quick-toggle:checked + .quick-toggle-menu-button { min-width: 28px !important; min-height: 28px !important; padding: 0 !important; margin: 12px 10px 12px 2px !important; border: none !important; border-radius: 14px !important; background-color: transparent !important; box-shadow: none !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: rgba(255, 255, 255, 0.2) !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle-separator { width: 0; background-color: transparent !important; }
+#panel { background-color: rgba(0, 0, 0, 0) !important; background-gradient-direction: vertical !important; background-gradient-start: rgba(0, 0, 0, 0.34) !important; background-gradient-end: rgba(0, 0, 0, 0) !important; }
+#panel.barra-ventanas { background-gradient-direction: none !important; background-color: rgba(22, 22, 25, 0.5) !important; }
+#panel.barra-opaca { background-gradient-direction: none !important; background-color: rgba(22, 22, 25, 0.95) !important; }
+#panel:overview { background-gradient-direction: none !important; background-color: rgba(0, 0, 0, 0) !important; }
+/* liquid4gnome-glass: bloqueo */
+.unlock-dialog-clock { color: rgba(255, 255, 255, 0.95); spacing: 0; padding-bottom: 20em; }
+.unlock-dialog-clock-date { font-size: 19pt; font-weight: 600; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
+.unlock-dialog-clock-time { font-size: 104pt; font-weight: 700; padding-top: 0; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.3); }
+.unlock-dialog-clock-hint { font-size: 11pt; padding-top: 14px; color: rgba(255, 255, 255, 0.8); }
+.unlock-dialog StEntry, .unlock-dialog .login-dialog-prompt-entry { border-radius: 22px; min-height: 26px; padding: 9px 16px; background-color: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.28); color: #ffffff; box-shadow: none; }
+.unlock-dialog .user-widget.vertical .user-widget-label { font-size: 17pt; font-weight: 600; color: #ffffff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+.unlock-dialog .cancel-button, .unlock-dialog .switch-user-button { background-color: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; }
+.popup-menu-content .popup-menu-item { color: #ffffff !important; }
+.osd-window { margin-bottom: 118px !important; }
