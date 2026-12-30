@@ -15,6 +15,10 @@
 .notch-boton { padding: 8px; border-radius: 99px; background-color: transparent; color: #ffffff; }
 .notch-boton:hover { background-color: rgba(255,255,255,0.16); }
 .notch-boton StIcon { icon-size: 22px; }
+.notch-luces { spacing: 10px; padding: 0 2px 0 18px; }
+.notch-luz { width: 14px; height: 14px; border-radius: 7px; padding: 0; margin: 0; border: none; }
+.notch-luz.roja { background-color: #f0524f; } .notch-luz.amarilla { background-color: #f3ae1b; } .notch-luz.verde { background-color: #57cb38; }
+.notch-luz:hover { box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25); }
 .notch-app { font-weight: 700; padding: 0 2px; }
 /* liquid4gnome-glass: botones del menu de bateria y ajustes, todos iguales */
 .quick-settings { padding: 16px !important; }

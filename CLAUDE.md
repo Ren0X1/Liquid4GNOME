@@ -23,7 +23,7 @@ Run each step, read its output, and go on only if it worked. Every script stops 
 | 3 | DNS | `sudo bash system.sh dns` |
 | 4 | Update | `sudo bash system.sh update`, reboot if it says so |
 | 5 | Release upgrade | see below, then reboot and run step 4 again |
-| 6 | Programs | `sudo bash system.sh packages prism` |
+| 6 | Programs | `sudo bash system.sh packages prism proton` |
 | 7 | The look | `bash install.sh` (**no sudo**) |
 | 8 | Shell | `chsh -s "$(command -v zsh)"` if the login shell is not zsh |
 | 9 | Log out, log into the **GNOME** session, wait 15 s | then read `~/.local/share/liquid4gnome/first-login.log` |
@@ -43,6 +43,8 @@ Before you reboot or log out, save your place: tell the owner how to come back (
 - Open it once as the owner (`setsid prism >/dev/null 2>&1 &`) and check that its window appears.
 - It starts with the session (`~/.config/autostart/Prism.desktop`, which `install.sh` makes sure is there): the owner wants it that way.
 - If a newer version is out, take the `.deb` from the same page, compare it with the checksum published there, and update both in `system.sh`.
+
+`system.sh proton` installs **umu-launcher** 1.4.4 (Proton instead of Wine, no Steam needed; Ubuntu 24.04 and 26.04 bases, only if the SHA-256 matches). `liquid/proton.sh` makes `.exe` and `.msi` files open with it. The first program downloads GE-Proton and its runtime, more than 700 MB: run `~/.local/share/liquid4gnome/proton.sh wineboot` once so the owner does not have to wait. The Windows disk is in `~/Games/umu/umu-default`.
 
 The owner browses with **Brave**. If it is missing, offer to install it from [Brave's own repository](https://brave.com/linux/); `apply.sh` pins it in the dock by itself.
 
@@ -83,6 +85,7 @@ apt remove mintupgrade       # after it succeeds, then reboot
 
 - **Extensions load only at login.** `install.sh` leaves a one-time autostart that applies the rest on the next login. Do not turn off a dock or a panel while its replacement cannot load yet: the owner is left with nothing on screen and will not like it.
 - **Letters far apart in the terminal** mean that the running terminal does not know the font that was just installed. Close every terminal window, or log out.
+- Maximised windows: `notch-mac@local` shows the three window buttons on the top bar and `liquid/glass.sh` hides the window's own ones. They go together: without the extension (or in a Cinnamon session of the same user) maximised GTK windows have no buttons of their own; double click on the bar or `Super+↓` restores them.
 - CSS that competes with Blur my Shell must live in `notch-mac@local/stylesheet.css`: extension stylesheets win over the theme.
 - The user theme is switched off on the lock screen. That is why the notch extension also runs in `unlock-dialog` and styles the big clock.
 - Dash2Dock Animated and the magic lamp effect fight over minimising unless `lamp-app-animation` is `true`. `apply.sh` sets it.

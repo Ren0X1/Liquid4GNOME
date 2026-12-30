@@ -22,6 +22,7 @@ GNOME can look stunning, but getting there usually means a dozen extensions that
 - 💧 **Liquid Glass menus** — quick settings, calendar, notifications and app menus refract and blur what is really behind them.
 - 🚢 **A dock that magnifies** under the pointer, floats above the edge and hides when a window needs the space.
 - 🕳️ **A notch that does something** — hover it for the time, the battery and whatever is playing, with artwork and controls.
+- 🚦 **One bar when maximised** — the window buttons move up to the top bar and the empty title bar goes away.
 - 📏 **A smart top bar** — clear over the wallpaper, darker as soon as there are windows, with the name of the current app and its menu.
 - 🔴🟡🟢 **Window buttons on the left**, rounded corners and the magic lamp effect when you minimise.
 - 🔒 **Lock screen** with a huge clock over an almost sharp photo, and a glass password box.
@@ -96,6 +97,7 @@ Upgrades every package, Flatpak and snap, and **stops if the upgrade wants to re
 | `system.sh update` | Upgrades everything installed |
 | `system.sh packages` | Installs [`packages.txt`](packages.txt) — open it and delete what you do not want |
 | `system.sh prism` | Installs [Prism Download Manager](https://github.com/FortoGraphy/prism-download-manager), after verifying its SHA-256 |
+| `system.sh proton` | Windows programs without Steam: [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher), after verifying its SHA-256, with [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom). `.exe` and `.msi` files open with a double click |
 | `system.sh login` | Icons, logo and a different landscape on every boot on the login screen (GDM, or LightDM with slick-greeter) |
 | `system.sh boot` | Boot splash with your logo; checks that the new boot image has every driver of the old one, or puts the old one back |
 | `system.sh cleanup` | `autoremove`, showing the list first |

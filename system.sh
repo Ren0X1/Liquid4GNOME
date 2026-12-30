@@ -1,5 +1,5 @@
 #!/bin/bash
-# Admin part. Usage: sudo bash system.sh STEP...   Steps: dns update cleanup packages prism login boot | undo-dns undo-login undo-boot
+# Admin part. Usage: sudo bash system.sh STEP...   Steps: dns update cleanup packages prism proton login boot | undo-dns undo-login undo-boot
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo"; exit 1; }
 [ $# -gt 0 ] || { sed -n 2p "$0"; exit 1; }
 Q=$(dirname "$(readlink -f "$0")"); K=/root/liquid4gnome-backup; mkdir -p "$K"; . /etc/os-release
@@ -37,6 +37,19 @@ packages() { $APT update -qq || stop "apt update failed"; mapfile -t P < <(sed '
   $APT install "${Y[@]}" || stop "installation failed"; echo "INSTALLED: ${#Y[@]} packages"; [ ${#N[@]} -eq 0 ] || echo "NOT IN THE REPOS HERE: ${N[*]}"; }
 prism() { F=$(mktemp -d); chmod 755 "$F"; curl -fsSL -o "$F/prism.deb" https://github.com/FortoGraphy/prism-download-manager/releases/download/v1.4.5/Prism_1.4.5_amd64.deb || stop "download failed"
   echo "8855ed7c219f238074a3a78836259b856661ef3b314b862dfa3b0bada459ddde  $F/prism.deb" | sha256sum -c --quiet || stop "the file is not the one that was checked"; chmod 644 "$F/prism.deb"; $APT install "$F/prism.deb"; rm -rf "$F"; }
+
+# Windows programs with Proton, without Steam: umu-launcher, which downloads GE-Proton the first time it runs
+proton() { case "${UBUNTU_CODENAME:-$VERSION_CODENAME}" in
+  resolute) S=5ec92ee8b2f3066d927d573cb485759dd96c3bdf73d25b0a39ec110fb974b502;; noble) S=86b7a234f77fbcd13699654656192a12ed3852ec2bcc721506ae4f91436b3793;;
+  *) stop "no umu-launcher checked for this release: see https://github.com/Open-Wine-Components/umu-launcher/releases";; esac
+  C=${UBUNTU_CODENAME:-$VERSION_CODENAME}; F=$(mktemp -d); chmod 755 "$F"; R=https://github.com/Open-Wine-Components/umu-launcher/releases/download/1.4.4
+  curl -fsSL -o "$F/python3-umu.deb" "$R/python3-umu-launcher_1.4.4-1_amd64_ubuntu-$C.deb" && curl -fsSL -o "$F/umu.deb" "$R/umu-launcher_1.4.4-1_all_ubuntu-$C.deb" || stop "download failed"
+  printf '%s\n' "$S  $F/python3-umu.deb" "8d11aa5bf0edaa988a4cbb04a1414a3d2249128913e6130e6a2a8528c9ef31b1  $F/umu.deb" | sha256sum -c --quiet || stop "the files are not the ones that were checked"
+  chmod 644 "$F"/*.deb; $APT install "$F/python3-umu.deb" "$F/umu.deb" || stop "umu-launcher was not installed"; rm -rf "$F"
+  # On Ubuntu 26.04 its AppArmor link points to a file that moved, and one broken link makes apparmor.service fail
+  A=/etc/apparmor.d/bwrap-userns-restrict; [ -L $A-umu ] && [ ! -e $A-umu ] && [ -f $A ] && rm $A-umu && systemctl restart apparmor
+  systemctl is-failed -q apparmor && echo "FAILED: apparmor.service, see journalctl -u apparmor"
+  [ -f "$L/proton.sh" ] && runuser -u "$U" -- env HOME="$H" bash "$L/proton.sh" || echo "install.sh will make .exe files open with Proton"; }
 
 # A different landscape on the login screen on every boot, and every 5 minutes for when you log out
 login_wallpapers() { mkdir -p $B/login "$(dirname $W)"; install -m644 "$Q"/liquid/boot/login/*.jpg $B/login/ || { echo "FAILED: login photos, one fixed photo is used"; return; }; chmod 755 $B $B/login
@@ -105,4 +118,4 @@ boot() { needs_install; command -v update-initramfs >/dev/null && command -v lsi
 undo_theme() { update-alternatives --remove default.plymouth $T/liquid4gnome.plymouth; P=$(cat "$K/plymouth.txt" 2>/dev/null); [ -n "$P" ] && [ -e "$P" ] && [ "$P" != "$T/liquid4gnome.plymouth" ] && update-alternatives --set default.plymouth "$P"; }
 undo_boot() { undo_theme; rm -rf $T; update-initramfs -u -k "$V" && echo "Boot splash restored"; }
 
-for s in "$@"; do case "$s" in dns|update|cleanup|packages|prism|login|boot|undo-dns|undo-login|undo-boot) echo "== $s"; ${s//-/_};; *) stop "unknown step: $s";; esac; done
+for s in "$@"; do case "$s" in dns|update|cleanup|packages|prism|proton|login|boot|undo-dns|undo-login|undo-boot) echo "== $s"; ${s//-/_};; *) stop "unknown step: $s";; esac; done

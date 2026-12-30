@@ -40,6 +40,7 @@ v=[l.rstrip('\n') for l in open(p) if l.strip()] if os.path.exists(p) else []
 open(p,'w').write('\n'.join(n+[l for l in v if l.split(' ')[0] not in n])+'\n'); print('pinned folders:',len(n))
 P
 bash "$E/vlc-default.sh"
+command -v umu-run >/dev/null && bash "$E/proton.sh"
 # Prism starts with the session, in the background (it writes this same file, but only after it is opened once)
 A="$C/autostart/Prism.desktop"; if command -v prism >/dev/null && [ ! -e "$A" ]; then mkdir -p "$C/autostart"; printf '[Desktop Entry]\nType=Application\nName=Prism\nExec=/usr/bin/prism --background\nStartupNotify=false\nTerminal=false\n' > "$A"; fi
 # 5. Desktop

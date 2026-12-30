@@ -50,6 +50,11 @@ terminal-window vte-terminal, vte-terminal { padding: 14px 22px 18px 22px; }
 .maximized decoration, .maximized decoration:backdrop, .background.csd.maximized, .maximized .titlebar, .maximized .titlebar:backdrop,
 .maximized headerbar, .maximized headerbar:backdrop, .maximized headerbar:first-child, .maximized headerbar:last-child,
 .maximized headerbar.titlebar, .maximized headerbar.titlebar:backdrop, .maximized .titlebar headerbar { border-radius: 0; }
+/* maximised: the notch extension puts the window buttons on the top bar, so a title bar with nothing else goes away */
+/* GTK reserves the height of the title even when it is hidden: the negative margin takes it back */
+.maximized headerbar.default-decoration, .maximized headerbar.default-decoration:backdrop { min-height: 19px; margin-top: -18px; padding: 0; border: none; box-shadow: none; background: #242424; }
+.maximized headerbar.default-decoration * { min-height: 0; padding: 0; margin-top: 0; margin-bottom: 0; font-size: 1px; opacity: 0; }
+.maximized headerbar button.titlebutton { min-width: 0; min-height: 0; padding: 0; margin: -8px -10px; opacity: 0; }
 C
 for v in Dark Light; do C=~/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css; [ -f "$C" ] && sed -i '/liquid4gnome-glass/,$d' "$C"; done
 # Lock screen: almost sharp photo, big clock, glass password box
@@ -57,6 +62,10 @@ b lockscreen pipeline-auto-mode false; b lockscreen pipeline pipeline_cristal_bl
 # Sidebar: selected folder in white on blue
 for G in ${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk-{Dark,Light}.css; do [ -f "$G" ] || continue; sed -i '/liquid4gnome-glass/,$d' "$G"; cat >> "$G" <<'C'
 /* liquid4gnome-glass: selected folder */
+/* maximised: the window buttons are on the top bar */
+window.maximized headerbar windowcontrols button { min-width: 0; min-height: 0; padding: 0; margin: 0; opacity: 0; }
+window.maximized headerbar windowcontrols button > image { -gtk-icon-size: 0; }
+window.maximized headerbar windowcontrols { border-spacing: 0; margin: 0; padding: 0; }
 /* hide the truncated title next to the search button */
 .sidebar-pane headerbar windowtitle, .sidebar-pane headerbar windowtitle label, .sidebar-pane headerbar .title { opacity: 0; font-size: 1px; }
 .nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected, .sidebar-pane list.navigation-sidebar:not(.view) > row:selected { background-color: alpha(@accent_bg_color, 0.85); color: #ffffff; }

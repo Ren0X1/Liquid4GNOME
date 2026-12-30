@@ -61,9 +61,12 @@ export default class NotchMac extends Extension {
             mandos.add_child(b);
             return b;
         };
-        this._antes = boton('media-skip-backward-symbolic', 'Anterior', p => p.previous());
-        this._play = boton('media-playback-start-symbolic', 'Reproducir o pausar', p => p.playPause());
-        this._sig = boton('media-skip-forward-symbolic', 'Siguiente', p => p.next());
+        this._antes = boton('media-skip-backward-symbolic', 'Anterior', p => this._saltar(p, 'previous'));
+        this._play = boton('media-playback-start-symbolic', 'Reproducir o pausar', p => {
+            this._play.child.icon_name = p.status === 'Playing' ? 'media-playback-start-symbolic' : 'media-playback-pause-symbolic';
+            p.playPause();
+        });
+        this._sig = boton('media-skip-forward-symbolic', 'Siguiente', p => this._saltar(p, 'next'));
         this._musica.add_child(this._portada); this._musica.add_child(textos); this._musica.add_child(mandos);
         this._dentro.add_child(this._musica);
         this._notch.add_child(this._dentro);
@@ -86,12 +89,15 @@ export default class NotchMac extends Extension {
         this._mpris.players.forEach(p => this._anadir(p));
         this._medir(false);
         this._ponerApp();
+        this._ponerLuces();
         this._vigilarVentanas();
         // En la pantalla de bloqueo solo queda la hoja de estilo: ni notch ni nombre de aplicacion
         const modo = () => {
             const libre = !Main.sessionMode.isLocked;
             this._notch.opacity = libre ? 255 : 0; this._notch.reactive = libre;
             this._app.container.visible = libre;
+            if (!libre) this._luces.visible = false;
+            else this._mirarBarra();
         };
         Main.sessionMode.connectObject('updated', modo, this);
         modo();
@@ -109,6 +115,7 @@ export default class NotchMac extends Extension {
                 'workspace-changed', mirar, 'unmanaged', () => {
                     v.disconnectObject(this);
                     this._ventanas?.delete(v);
+                    if (this._maxi === v) this._maxi = null;
                     mirar();
                 }, this);
         };
@@ -138,8 +145,36 @@ export default class NotchMac extends Extension {
             }
             this._clase('barra-ventanas', nivel === 1);
             this._clase('barra-opaca', nivel === 2);
+            this._mirarLuces(m);
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    // Botones de la ventana maximizada en la barra; su barra de titulo la esconde glass.sh con CSS
+    _ponerLuces() {
+        this._maxi = null;
+        this._luces = new St.BoxLayout({style_class: 'notch-luces', y_align: CEN, visible: false});
+        for (const [clase, nombre, f] of [
+            ['roja', 'Cerrar', v => v.delete(global.get_current_time())],
+            ['amarilla', 'Minimizar', v => v.minimize()],
+            ['verde', 'Restaurar', v => v.unmaximize()],
+        ]) {
+            const b = new St.Button({style_class: `notch-luz ${clase}`, accessible_name: nombre, y_align: CEN});
+            b.connect('clicked', () => { if (this._maxi) f(this._maxi); });
+            this._luces.add_child(b);
+        }
+        Main.panel._leftBox.insert_child_at_index(this._luces, 0);
+    }
+
+    _mirarLuces(monitor) {
+        const activo = global.workspace_manager.get_active_workspace();
+        const vale = v => !!v && v.is_maximized() && !v.is_fullscreen() && !v.minimized && v.can_close() &&
+            v.get_monitor() === monitor?.index && v.located_on_workspace(activo);
+        // Con un menu de la barra abierto ninguna ventana tiene el foco: se conserva la ultima
+        const v = global.display.focus_window ?? this._maxi;
+        this._maxi = !Main.overview.visible && !Main.sessionMode.isLocked && vale(v) ? v : null;
+        if (this._maxi) Main.panel._leftBox.set_child_at_index(this._luces, 0);
+        this._luces.visible = !!this._maxi;
     }
 
     _clase(nombre, poner) {
@@ -200,6 +235,7 @@ export default class NotchMac extends Extension {
 
     disable() {
         Shell.WindowTracker.get_default().disconnectObject(this);
+        this._luces.destroy(); this._luces = this._maxi = null;
         this._app.destroy(); this._app = this._appTexto = this._enUso = this._fondo = null;
         for (const t of ['_reloj', '_espera', '_pendiente'])
             if (this[t]) { GLib.source_remove(this[t]); this[t] = 0; }
@@ -209,6 +245,7 @@ export default class NotchMac extends Extension {
         this._clase('barra-ventanas', false); this._clase('barra-opaca', false);
         this._cancel.cancel(); this._cancel = null;
         this._upower?.disconnectObject(this); this._upower = null;
+        if (this._cargaId) { GLib.source_remove(this._cargaId); this._cargaId = 0; }
         this._mpris.disconnectObject(this); this._mpris = null;
         for (const p of this._players) p.disconnectObject(this);
         this._players = null; this._player = null;
@@ -295,9 +332,27 @@ export default class NotchMac extends Extension {
         this._ponerMusica();
     }
 
+    // El reproductor puede tardar en cambiar (YouTube carga la pagina): se atenua al pulsar, hasta que llega la cancion
+    _saltar(p, orden) {
+        p[orden]();
+        this._cargando(p.trackTitle ?? '');
+    }
+
+    _cargando(titulo) {
+        if (this._cargaId) { GLib.source_remove(this._cargaId); this._cargaId = 0; }
+        this._tituloViejo = titulo;
+        const o = titulo === null ? 255 : 110;
+        for (const a of [this._portada, this._titulo, this._artista]) a.ease({opacity: o, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        if (titulo !== null) this._cargaId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 6, () => {
+            this._cargaId = 0; this._cargando(null);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     _ponerMusica() {
         const todos = [...this._players], p = todos.find(x => x.status === 'Playing') ?? todos.find(x => x.trackTitle) ?? null;
         this._player = p;
+        if (this._cargaId && (p?.trackTitle ?? '') !== this._tituloViejo) this._cargando(null);
         if (p) {
             this._titulo.text = p.trackTitle || '';
             this._artista.text = (p.trackArtists ?? []).join(', ');
