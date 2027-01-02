@@ -245,7 +245,6 @@ class Tiempo {
         f.add_child(this._grados); f.add_child(d); this.caja.add_child(f);
         this._horas = caja(FILA, 'wd-hueco wd-horas', {x_expand: true}); this.caja.add_child(this._horas);
         this._dias = caja(COL, 'wd-dias', {x_expand: true}); this.caja.add_child(this._dias);
-        this.caja.add_child(texto('Datos: Open-Meteo', 'wd-pie wd-gris', {y_expand: true, y_align: FIN, x_align: FIN}));
     }
 
     async _pedir(url) {

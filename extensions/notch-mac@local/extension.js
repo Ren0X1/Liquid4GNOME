@@ -20,6 +20,7 @@ export default class NotchMac extends Extension {
     enable() {
         this._abierto = this._sonaba = false;
         this._cargaba = this._poca = undefined;
+        this._cargando = false; this._carga = '';
         // En un sobremesa no hay notch: quedan los botones, la barra y el nombre de la aplicacion
         this._portatil = this._esPortatil();
         this._notch = new St.Widget({style_class: 'isla', reactive: false, track_hover: true, opacity: 0, width: 0, height: 0,
@@ -435,12 +436,12 @@ export default class NotchMac extends Extension {
         });
     }
 
-    // Que toca enseñar: abierta si el raton esta encima, si no el aviso, si no la musica, y si no hay nada, nada
+    // Que toca enseñar: abierta si el raton esta encima, si no el aviso, si no la musica, si no la carga mientras dure, y si no hay nada, nada
     _estado() {
         if (Main.sessionMode.isLocked) return 'nada';
         if (this._abierto) return 'abierta';
         if (this._avisoId) return 'aviso';
-        return this._player && (this._player.status === 'Playing' || this._pausaId) ? 'musica' : 'nada';
+        return this._player && (this._player.status === 'Playing' || this._pausaId) ? 'musica' : this._cargando ? 'carga' : 'nada';
     }
 
     _medir(animar) {
@@ -456,6 +457,7 @@ export default class NotchMac extends Extension {
             h = this._dentro.get_preferred_height(w)[1];
             y = y0 + 8 * s;
         } else if (e === 'nada') w = h = alto / 2;
+        if (e === 'carga') this._ponerAviso('Cargando', this._carga, 'verde');
         this._notch.reactive = e !== 'nada';
         const d = animar ? MS : 0, mode = Clutter.AnimationMode.EASE_OUT_CUBIC;
         const crece = e === 'nada' || e === this._ultimo ? mode : Clutter.AnimationMode.EASE_OUT_BACK;
@@ -464,7 +466,7 @@ export default class NotchMac extends Extension {
         this._notch.ease({width: w, height: h, y, duration: d, mode: crece});
         this._notch.ease({opacity: e === 'nada' ? 0 : 255, duration: d / 2, mode});
         this._mini.ease({opacity: e === 'musica' ? 255 : 0, duration: d / 2, mode});
-        this._avisoCaja.ease({opacity: e === 'aviso' ? 255 : 0, duration: d / 2, mode});
+        this._avisoCaja.ease({opacity: e === 'aviso' || e === 'carga' ? 255 : 0, duration: d / 2, mode});
         this._dentro.ease({opacity: e === 'abierta' ? 255 : 0, duration: e === 'abierta' ? d : d / 3, mode,
             onComplete: () => { if (this._dentro && !this._abierto) this._dentro.visible = false; }});
         this._ecualizar(e === 'musica' && this._player.status === 'Playing');
@@ -500,9 +502,13 @@ export default class NotchMac extends Extension {
             });
     }
 
-    _avisar(texto, dato, clase, segundos) {
+    _ponerAviso(texto, dato, clase) {
         this._avisoTexto.text = texto; this._avisoDato.text = dato;
         this._avisoDato.style_class = `isla-aviso ${clase}`;
+    }
+
+    _avisar(texto, dato, clase, segundos) {
+        this._ponerAviso(texto, dato, clase);
         if (this._avisoId) GLib.source_remove(this._avisoId);
         this._avisoId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, segundos, () => {
             this._avisoId = 0; this._medir(true);
@@ -524,11 +530,16 @@ export default class NotchMac extends Extension {
                     const v = n => p.get_cached_property(n)?.unpack();
                     if (!this._batTexto || v('IsPresent') === false) return;
                     const n = Math.round(v('Percentage') ?? 0), carga = [1, 4, 5].includes(v('State')), poca = !carga && n <= 15;
-                    this._batTexto.text = `${n} %`;
+                    this._batTexto.text = this._carga = `${n} %`;
+                    // Solo cargando de verdad: llena o con la carga en espera (limite de bateria), la isla no se queda
+                    const sigue = v('State') === 1, cambia = sigue !== this._cargando;
+                    this._cargando = sigue;
                     // Solo al enchufar y al bajar del 15 %, no al iniciar sesion
                     if (carga && this._cargaba === false) this._avisar('Cargando', `${n} %`, 'verde', 4);
                     else if (poca && this._poca === false) this._avisar('Batería baja', `${n} %`, 'roja', 6);
                     this._cargaba = carga; this._poca = poca;
+                    if (cambia) this._medir(true);
+                    else if (this._estado() === 'carga') this._ponerAviso('Cargando', this._carga, 'verde');
                     this._batIcono.icon_name = v('IconName') || 'battery-symbolic';
                 };
                 p.connectObject('g-properties-changed', ver, this);
