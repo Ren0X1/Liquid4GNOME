@@ -181,10 +181,11 @@ def poner(nombre,cambios):
     open(f+'.tmp','w').write(t); os.replace(f+'.tmp',f); return 'ok'
 if os.path.isdir(D):
     for n,c in P.items(): print('dock',n+':',poner(n,c))
-    # The launcher as a tile, the same size as the other icons. An icons.json of your own stays
+    # The launcher: only its nine dots, as the owner wants it. An icons.json of your own stays
     c=H+'/.config/d2da'; os.makedirs(c,exist_ok=True)
-    puntos=''.join(f'<circle cx="{x}" cy="{y}" r="5.6" fill="#fff"/>' for x in (31,50,69) for y in (31,50,69))
-    open(c+'/liquid4gnome-apps.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100"><rect x="6.5" y="6.5" width="87" height="87" rx="21" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".36" stroke-width="1.4"/>{puntos}</svg>')
+    # a soft shadow keeps them visible on a white wallpaper
+    puntos=''.join(f'<circle cx="{x}" cy="{y+1.5}" r="8.6" fill="#000" fill-opacity=".2"/><circle cx="{x}" cy="{y}" r="7" fill="#fff"/>' for x in (26,50,74) for y in (26,50,74))
+    open(c+'/liquid4gnome-apps.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100">{puntos}</svg>')
     if not os.path.exists(c+'/icons.json'): open(c+'/icons.json','w').write('{"icons": {"view-app-grid-symbolic": "liquid4gnome-apps.svg"}, "apps": {}}\n')
     # The plain background is what shows until the next login, when the glass loads, or without Blur my Shell
     for k,v in {'icon-size':0.22,'icon-spacing':0.0,'animation-magnify':0.36,'animation-spread':0.75,'animation-rise':0.1,'animation-fps':0,'edge-distance':0.6,'dock-padding':0.5,

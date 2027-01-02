@@ -62,5 +62,52 @@
 .unlock-dialog StEntry, .unlock-dialog .login-dialog-prompt-entry { border-radius: 22px; min-height: 26px; padding: 9px 16px; background-color: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.28); color: #ffffff; box-shadow: none; }
 .unlock-dialog .user-widget.vertical .user-widget-label { font-size: 17pt; font-weight: 600; color: #ffffff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
 .unlock-dialog .cancel-button, .unlock-dialog .switch-user-button { background-color: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; }
-.popup-menu-content .popup-menu-item { color: #ffffff !important; }
+.modo-oscuro .popup-menu-content .popup-menu-item { color: #ffffff !important; }
 .osd-window { margin-bottom: 118px !important; }
+/* Cristal en la vista general: el buscador y sus resultados, con el mismo borde de luz que el dock */
+.modo-oscuro #overview .search-entry { border-radius: 99px !important; padding: 9px 16px !important; background-color: rgba(20, 24, 30, 0.34) !important; border: 1px solid rgba(255, 255, 255, 0.3) !important; box-shadow: inset 0 1px 2px 0 rgba(255, 255, 255, 0.28) !important; color: #ffffff !important; transition-duration: 180ms; }
+.modo-oscuro #overview .search-entry:hover { background-color: rgba(20, 24, 30, 0.24) !important; }
+.modo-oscuro #overview .search-entry:focus { border-color: rgba(255, 255, 255, 0.55) !important; }
+.modo-oscuro #overview .search-section-content { border-radius: 28px !important; background-color: rgba(20, 24, 30, 0.34) !important; border: 1px solid rgba(255, 255, 255, 0.24) !important; box-shadow: inset 0 1px 2px 0 rgba(255, 255, 255, 0.24) !important; }
+#overview .list-search-result, #overview .overview-tile, #overview .grid-search-result { transition-duration: 160ms; }
+.modo-claro #overview .search-entry { border-radius: 99px !important; padding: 9px 16px !important; background-color: rgba(255, 255, 255, 0.5) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; box-shadow: 0 1px 5px 0 rgba(0, 0, 0, 0.18) !important; color: #1c1c1e !important; }
+.modo-claro #overview .search-section-content { border-radius: 28px !important; background-color: rgba(255, 255, 255, 0.5) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; box-shadow: 0 1px 5px 0 rgba(0, 0, 0, 0.16) !important; }
+/* Modo claro: cristal claro con letra oscura */
+.modo-claro .popup-menu-content .popup-menu-item { color: #1c1c1e !important; }
+.modo-claro .popup-menu-content .popup-menu-item:insensitive { color: rgba(0, 0, 0, 0.45) !important; }
+.modo-claro .quick-settings .quick-toggle, .modo-claro .quick-settings .quick-toggle:checked, .modo-claro .quick-settings .quick-settings-grid .quick-toggle:checked, .modo-claro .quick-settings .quick-toggle-has-menu, .modo-claro .quick-settings .quick-toggle-has-menu:checked { background-color: rgba(255, 255, 255, 0.5) !important; color: #1c1c1e !important; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9) !important; }
+.modo-claro .quick-settings .quick-toggle:hover, .modo-claro .quick-settings .quick-toggle:focus, .modo-claro .quick-settings .quick-toggle-has-menu:hover { background-color: rgba(255, 255, 255, 0.72) !important; }
+.modo-claro .quick-settings .quick-toggle-has-menu .quick-toggle, .modo-claro .quick-settings .quick-toggle-has-menu .quick-toggle:hover, .modo-claro .quick-settings .quick-toggle-has-menu .quick-toggle:focus, .modo-claro .quick-settings .quick-toggle-has-menu .quick-toggle:checked { background-color: transparent !important; box-shadow: none !important; }
+.modo-claro .quick-settings .quick-toggle .quick-toggle-icon { background-color: rgba(0, 0, 0, 0.1) !important; color: #1c1c1e !important; }
+.modo-claro .quick-settings .quick-toggle:checked .quick-toggle-icon { background-color: -st-accent-color !important; color: #ffffff !important; }
+.modo-claro .quick-settings .quick-toggle .quick-toggle-subtitle { color: rgba(0, 0, 0, 0.6) !important; }
+.modo-claro .quick-settings .icon-button { color: #1c1c1e !important; background-color: rgba(255, 255, 255, 0.5) !important; }
+.modo-claro .quick-toggle-menu .header .title, .modo-claro .quick-toggle-menu .popup-menu-item { color: #1c1c1e !important; }
+.modo-claro .quick-toggle-menu .popup-menu-item StLabel { color: rgba(0, 0, 0, 0.82) !important; }
+.modo-claro .quick-toggle-menu .header .subtitle { color: rgba(0, 0, 0, 0.6) !important; }
+.modo-claro .message-list-placeholder, .modo-claro .message-list-placeholder StIcon { color: rgba(0, 0, 0, 0.5) !important; }
+.modo-claro .run-dialog .run-dialog-description, .modo-claro .modal-dialog .message-dialog-description { color: rgba(0, 0, 0, 0.66) !important; }
+.modo-claro .run-dialog StEntry, .modo-claro .modal-dialog StEntry { color: #1c1c1e !important; background-color: rgba(255, 255, 255, 0.55) !important; }
+/* Widgets del escritorio */
+.wd-tarjeta { border-radius: 30px; }
+.modo-oscuro .wd-tarjeta { background-color: rgba(20, 22, 28, 0.82); color: #ffffff; } .modo-claro .wd-tarjeta { background-color: rgba(246, 247, 250, 0.86); color: #1c1c1e; }
+.wd-tarjeta.con-gota { background-color: transparent !important; }
+.wd-pagina { padding: 17px 20px 13px 20px; }
+.wd-titulo { font-size: 17px; font-weight: 700; } .wd-fuerte { font-size: 12.5px; font-weight: 600; } .wd-gris { font-size: 11.5px; font-weight: 500; }
+.modo-oscuro .wd-gris { color: rgba(255, 255, 255, 0.72); } .modo-claro .wd-gris { color: rgba(0, 0, 0, 0.62); }
+.wd-aros { padding-top: 13px; } .wd-aro { spacing: 5px; } .wd-num { font-size: 14px; font-weight: 700; }
+.wd-graficas { padding-top: 12px; spacing: 10px; }
+.wd-hueco { border-radius: 16px; padding: 8px 11px 9px 11px; spacing: 4px; }
+.modo-oscuro .wd-hueco { background-color: rgba(255, 255, 255, 0.09); } .modo-claro .wd-hueco { background-color: rgba(255, 255, 255, 0.45); }
+.wd-grados { font-size: 15px; font-weight: 700; }
+.wd-discos { padding-top: 12px; spacing: 8px; } .wd-disco { spacing: 5px; }
+.wd-barra { height: 7px; border-radius: 4px; } .modo-oscuro .wd-barra { background-color: rgba(255, 255, 255, 0.16); } .modo-claro .wd-barra { background-color: rgba(0, 0, 0, 0.13); }
+.wd-lleno { height: 7px; border-radius: 4px; background-color: #bf5af2; }
+.wd-calor { height: 7px; border-radius: 4px; background-gradient-direction: horizontal; background-gradient-start: #5ac8fa; background-gradient-end: #ffb02e; }
+.wd-pie { padding-top: 6px; }
+.wd-boton { width: 28px; height: 28px; border-radius: 14px; transition-duration: 140ms; }
+.modo-oscuro .wd-boton { background-color: rgba(255, 255, 255, 0.15); } .modo-oscuro .wd-boton.encima { background-color: rgba(255, 255, 255, 0.32); }
+.modo-claro .wd-boton { background-color: rgba(255, 255, 255, 0.6); } .modo-claro .wd-boton.encima { background-color: rgba(255, 255, 255, 0.95); }
+.wd-grande { font-size: 54px; font-weight: 300; } .wd-ahora { padding-bottom: 8px; }
+.wd-horas { padding: 9px 6px; } .wd-hora { spacing: 4px; }
+.wd-dias { padding-top: 10px; spacing: 6px; } .wd-dia { spacing: 8px; } .wd-max { width: 28px; text-align: right; }

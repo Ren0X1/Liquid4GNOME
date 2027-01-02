@@ -21,6 +21,8 @@ GNOME can look stunning, but getting there usually means a dozen extensions that
 ### 🪟 The desktop
 - 💧 **Liquid Glass menus** — quick settings, calendar, notifications and app menus refract and blur what is really behind them.
 - 🚢 **A liquid glass dock** that bends what is behind it, clear or smoked with the light or dark mode, swells under the pointer on springs and hides when a window needs the space.
+- 🧊 **The same glass everywhere** — Wi-Fi and quick settings, calendar, notices, volume, dialogs, window switcher, folders and search, clear or smoked with the light or dark mode.
+- 🧩 **Desktop widgets** — processor, graphics, memory, disk, temperatures and network, or the weather, switched with one small button. Hide them, move them or set your city in `~/.config/liquid4gnome/widget.json` (`"mostrar": false`, `"lado": "izquierda"`, `"ciudad": "Sevilla"`). The weather comes from [Open-Meteo](https://open-meteo.com/); only when you open that page, and without a city set, [GeoJS](https://www.geojs.io/) gives the approximate area of your connection.
 - 🕳️ **A floating island** (laptops only) — it appears when music plays, the charger goes in or the battery runs low; hover it for the time, artwork and controls.
 - 🖱️ **A desktop you can use** — icons, right click and selecting with the mouse, also outside Ubuntu.
 - 🌈 **Lights that match** — optional: an RGB keyboard and mouse take the colour of each wallpaper, through OpenRGB.

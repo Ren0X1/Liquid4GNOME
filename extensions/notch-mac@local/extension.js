@@ -10,6 +10,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {MprisSource} from 'resource:///org/gnome/shell/ui/mpris.js';
+import {Widgets} from './widget.js';
 
 const CERRADA = [210, 26], ABIERTA = 390, MS = 320;
 const DOCK = 'dash2dock-lite@icedman.github.com', LENTE = 'blur-my-shell@aunetx';
@@ -107,6 +108,7 @@ export default class NotchMac extends Extension {
         this._ponerApp();
         this._ponerLuces();
         this._vigilarVentanas();
+        this._widgets = new Widgets(this.path, this._portatil);
         this._ponerGota();
         // En la pantalla de bloqueo solo queda la hoja de estilo: ni notch ni nombre de aplicacion
         const modo = () => {
@@ -270,7 +272,7 @@ export default class NotchMac extends Extension {
         else Main.panel.remove_style_class_name(nombre);
     }
 
-    // Dock de cristal: la lente de Blur my Shell puesta en el fondo de Dash2Dock, clara u oscura segun el modo del sistema.
+    // Dock y widgets de cristal: la lente de Blur my Shell puesta en su fondo, clara u oscura segun el modo del sistema.
     // Si falta alguna de las dos, la hoja de estilo le deja un fondo translucido normal
     _ponerGota() {
         this._gotas = new Map();
@@ -282,7 +284,12 @@ export default class NotchMac extends Extension {
                 return GLib.SOURCE_REMOVE;
             });
         };
-        Main.extensionManager.connectObject('extension-state-changed', (_m, e) => { if (e.uuid === DOCK || e.uuid === LENTE) mirar(); }, this);
+        Main.extensionManager.connectObject('extension-state-changed', (_m, e) => {
+            if (e.uuid !== DOCK && e.uuid !== LENTE) return;
+            // Si se apaga la lente, el cristal se quita ya: si el dock se cierra antes, soltaria señales que no existen
+            if (e.uuid === LENTE && e.state !== 1) for (const fondo of [...this._gotas.keys()]) this._quitarGota(fondo);
+            mirar();
+        }, this);
         // Al cambiar de pantalla el dock se crea otra vez
         Main.uiGroup.connectObject('child-added', mirar, this);
         St.Settings.get().connectObject('notify::color-scheme', () => this._ponerModo(), this);
@@ -292,27 +299,30 @@ export default class NotchMac extends Extension {
 
     _ponerModo() {
         const oscuro = St.Settings.get().color_scheme === St.SystemColorScheme.PREFER_DARK;
-        this._cristal = oscuro ? 'pipeline_gota_oscura' : 'pipeline_gota_clara';
+        this._cristales = oscuro ? {gota: 'pipeline_gota_oscura', widget: 'pipeline_cristal'} : {gota: 'pipeline_gota_clara', widget: 'pipeline_cristal_claro'};
         Main.uiGroup.remove_style_class_name(oscuro ? 'modo-claro' : 'modo-oscuro');
         Main.uiGroup.add_style_class_name(oscuro ? 'modo-oscuro' : 'modo-claro');
-        for (const {g} of this._gotas.values()) g.change_pipeline_to(this._cristal);
+        for (const {g, tipo} of this._gotas.values()) g.change_pipeline_to(this._cristales[tipo]);
+        this._widgets.modo(oscuro);
     }
 
     async _mirarGota() {
         const activa = u => { const e = Main.extensionManager.lookup(u); return e?.state === 1 ? e : null; };
         const lente = activa(LENTE), obra = lente?.stateObj?._effects_manager;
         for (const [fondo, v] of this._gotas) if (v.obra !== obra) this._quitarGota(fondo);
-        if (!obra || !activa(DOCK)) return;
+        if (!obra) return;
         const {DynamicPipeline} = await import(lente.dir.resolve_relative_path('render/dynamic_surface.js').get_uri());
         // Mientras se cargaba pudo apagarse cualquiera de las tres
         if (!this._gotas || lente.stateObj?._effects_manager !== obra) return;
-        for (const {_background: fondo} of activa(DOCK)?.stateObj?.docks ?? []) {
+        const sitios = (activa(DOCK)?.stateObj?.docks ?? []).map(d => [d._background, 'gota', f => Math.floor(f.height / 2)]);
+        sitios.push([this._widgets.tarjeta, 'widget', () => 30 * St.ThemeContext.get_for_stage(global.stage).scale_factor]);
+        for (const [fondo, tipo, radio] of sitios) {
             if (!fondo || this._gotas.has(fondo)) continue;
-            const g = new DynamicPipeline(obra, lente.stateObj._pipelines_manager, this._cristal, {corner_radius: Math.floor(fondo.height / 2)});
-            this._gotas.set(fondo, {g, obra});
+            const g = new DynamicPipeline(obra, lente.stateObj._pipelines_manager, this._cristales[tipo], {corner_radius: radio(fondo)});
+            this._gotas.set(fondo, {g, obra, tipo});
             g.attach_to_container(fondo, 'liquid4gnome-gota');
             fondo.add_style_class_name('con-gota');
-            fondo.connectObject('notify::height', () => g.set_corner_radius(Math.floor(fondo.height / 2)),
+            fondo.connectObject('notify::height', () => g.set_corner_radius(radio(fondo)),
                 'destroy', () => this._gotas?.delete(fondo), this);
         }
     }
@@ -380,6 +390,7 @@ export default class NotchMac extends Extension {
         St.Settings.get().disconnectObject(this); Main.extensionManager.disconnectObject(this); Main.uiGroup.disconnectObject(this);
         for (const fondo of [...this._gotas.keys()]) this._quitarGota(fondo);
         this._gotas = null;
+        this._widgets.destroy(); this._widgets = null;
         Main.uiGroup.remove_style_class_name('modo-claro'); Main.uiGroup.remove_style_class_name('modo-oscuro');
         for (const t of ['_reloj', '_espera', '_pendiente', '_avisoId', '_pausaId', '_eqId', '_gotaId'])
             if (this[t]) { GLib.source_remove(this[t]); this[t] = 0; }
