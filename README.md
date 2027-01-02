@@ -54,7 +54,7 @@ One sheet of glass from the header to the prompt: JetBrains Mono Nerd Font, a cl
 | 🟢 **GNOME 50** — Ubuntu 26.04, or Linux Mint 27 with GNOME installed | ✅ Yes, this is what it was made for |
 | 🟡 **GNOME 46 – 49** | ⚠️ Partly — the extensions that do not match your version are skipped and listed |
 | 🌿 **Cinnamon** | ⚠️ Reduced and untested — theme, icons, fonts, terminal and wallpapers; no notch, no refracting glass |
-| 🎩 Fedora, 🏹 Arch, 🦎 openSUSE… | ⚠️ `install.sh` only needs GNOME; `system.sh` is for `apt` and `initramfs-tools` |
+| 🎩 Fedora, 🏹 Arch, 🦎 openSUSE… | ⚠️ `install.sh` only needs GNOME; `system.sh` is for `apt`, except `boot`, which also knows `dracut` (rehearsed on Ubuntu, not on Fedora or openSUSE; Arch's `mkinitcpio` is not supported) |
 | 🖥️ KDE Plasma, Xfce, others | ❌ No |
 
 It was built and tested on an **Ubuntu 26.04 laptop** (GNOME 50.1, Wayland, Intel graphics, 1920×1080), and installed from scratch in a simulated Linux Mint user. A real Mint machine is next. Run `bash check.sh`: it changes nothing and tells you what you can expect.
@@ -101,7 +101,8 @@ Upgrades every package, Flatpak and snap, and **stops if the upgrade wants to re
 | `system.sh prism` | Installs [Prism Download Manager](https://github.com/FortoGraphy/prism-download-manager), after verifying its SHA-256 |
 | `system.sh proton` | Windows programs without Steam: [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher), after verifying its SHA-256, with [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom). `.exe` and `.msi` files open with a double click |
 | `system.sh login` | Icons, logo and a different landscape on every boot on the login screen (GDM, or LightDM with slick-greeter) |
-| `system.sh boot` | Boot splash with your logo; checks that the new boot image has every driver of the old one, or puts the old one back |
+| `system.sh boot` | Boot splash with your logo, on `initramfs-tools` and `dracut`; checks that the new boot image has every driver your computer is using, or puts the old one back |
+| `system.sh boot-check` | Changes nothing: tells you why the boot splash does not show |
 | `system.sh cleanup` | `autoremove`, showing the list first |
 
 You can chain them: `sudo bash system.sh dns update packages`.
@@ -165,7 +166,7 @@ Liquid4GNOME/
 - **Two docks** — another dock extension is on. Run `~/.local/share/liquid4gnome/apply.sh`, which turns off the ones that clash, and log out.
 - **The first terminal takes a few seconds** — Powerlevel10k downloads its Git helper once. After that it is instant.
 - **`STOPPED: …`** in `system.sh` — it found something it did not like and changed nothing more; the message says what.
-- **The boot splash does not show** — your kernel line needs `quiet splash`.
+- **The boot splash does not show** — `git pull --ff-only`, then `sudo bash system.sh boot` and reboot. It fixes the usual reasons by itself: no `splash` in the kernel line, another theme forced in `plymouthd.conf`, a newer kernel without the theme, NVIDIA options. Still nothing? `sudo bash system.sh boot-check` changes nothing and marks with `BAD` what is wrong.
 - **Something looks off** — try changes in a hidden desktop, without touching yours: `~/.local/share/liquid4gnome/preview.sh /tmp/test`.
 
 ---

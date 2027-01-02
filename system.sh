@@ -1,5 +1,5 @@
 #!/bin/bash
-# Admin part. Usage: sudo bash system.sh STEP...   Steps: dns update cleanup packages prism proton login boot | undo-dns undo-login undo-boot
+# Admin part. Usage: sudo bash system.sh STEP...   Steps: dns update cleanup packages prism proton login boot boot-check | undo-dns undo-login undo-boot
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo"; exit 1; }
 [ $# -gt 0 ] || { sed -n 2p "$0"; exit 1; }
 Q=$(dirname "$(readlink -f "$0")"); K=/root/liquid4gnome-backup; mkdir -p "$K"; . /etc/os-release
@@ -8,7 +8,7 @@ APT="apt-get -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o
 stop() { echo "STOPPED: $1"; exit 1; }
 needs_install() { [ -f "$L/brand.json" ] || stop "run install.sh first (as $U, without sudo)"; }
 gdm() { /usr/share/gdm/generate-config; }
-G=/usr/share/gdm/dconf/95-liquid4gnome; T=/usr/share/plymouth/themes/liquid4gnome; V=$(uname -r); I=/boot/initrd.img-$V; SG=/etc/lightdm/slick-greeter.conf
+G=/usr/share/gdm/dconf/95-liquid4gnome; T=/usr/share/plymouth/themes/liquid4gnome; V=$(uname -r); SG=/etc/lightdm/slick-greeter.conf
 B=/usr/share/backgrounds/liquid4gnome; W=/usr/local/lib/liquid4gnome/login-wallpaper; LU=/etc/systemd/system/liquid4gnome-login
 
 dns() { command -v nmcli >/dev/null || stop "NetworkManager not found"
@@ -102,20 +102,64 @@ P
   *) stop "display manager '$D' not supported: do it by hand";; esac; }
 undo_login() { [ -e $LU.timer ] && { systemctl disable -q --now liquid4gnome-login.timer; systemctl disable -q liquid4gnome-login.service; rm -f $LU.service $LU.timer $W; systemctl daemon-reload; }; [ -e $G ] && { rm -f $G; gdm; }; if [ -e "$K/slick.done" ]; then [ -e "$K/slick-greeter.conf" ] && cp -p "$K/slick-greeter.conf" $SG || rm -f $SG; rm -f "$K/slick.done"; fi; echo "Login screen restored"; }
 
-boot() { needs_install; command -v update-initramfs >/dev/null && command -v lsinitramfs >/dev/null || stop "this system does not use initramfs-tools: do it by hand"
-  [ -f "$I" ] || stop "$I not found"; ls /usr/lib/*/plymouth/two-step.so >/dev/null 2>&1 || stop "the plymouth two-step module is missing (package plymouth-theme-spinner or plymouth-themes)"
-  M=$(( $(stat -c %s "$I") / 1048576 )); [ "$(df --output=avail -m /boot | tail -1)" -gt $((M*3/2)) ] || stop "/boot has too little free space"; [ "$(df --output=avail -m /root | tail -1)" -gt $((M*2)) ] || stop "too little space for the backup"
-  [ -f "$K/initrd-$V.bak" ] || cp -p "$I" "$K/initrd-$V.bak" || stop "no backup, nothing touched"
-  [ -f "$K/plymouth.txt" ] || update-alternatives --query default.plymouth 2>/dev/null | awk '/^Value/{print $2}' > "$K/plymouth.txt"
-  lsinitramfs "$I" | grep -oE '[^/]+\.ko(\.zst|\.xz)?$' | sort -u > "$K/before.txt"
+# Boot splash. Works with initramfs-tools (Mint, Debian, older Ubuntu) and dracut (Ubuntu from 25.10, Fedora, openSUSE)
+PC=/etc/plymouth/plymouthd.conf; GC=/etc/default/grub.d/95-liquid4gnome.cfg; NC=/etc/modprobe.d/liquid4gnome-nvidia.conf
+boot_tool() { if command -v lsinitramfs >/dev/null && dpkg -S "$(readlink -f "$(command -v update-initramfs)")" 2>/dev/null | grep -q '^initramfs-tools'; then echo initramfs; elif command -v dracut >/dev/null && command -v lsinitrd >/dev/null; then echo dracut; fi; }
+image() { local f; for f in "/boot/initrd.img-$1" "/boot/initramfs-$1.img" "/boot/initrd-$1"; do [ -f "$f" ] && { echo "$f"; return; }; done; return 1; }
+image_list() { if [ "$BT" = dracut ]; then lsinitrd "$1" | awk '/^[-ldcbps][rwxsStT-]{9}/{print $9}'; else lsinitramfs "$1"; fi; }
+image_build() { if [ "$BT" = dracut ]; then dracut --force "$(image "$1")" "$1"; else update-initramfs -u -k "$1"; fi; }
+drivers() { grep -oE '[^/]+\.ko(\.zst|\.xz|\.gz)?$' "$1" | sort -u; }
+# Of these files, the modules this computer is using. A newer initramfs tool may drop others on its own, with or without our theme
+in_use() { local m n; for m in "$@"; do n=${m%%.ko*}; grep -q "^${n//-/_} " /proc/modules && printf '%s ' "$m"; done; }
+# The kernel in use and the newest one: after an update they differ, and the next boot uses the newest
+kernels() { { echo "$V"; ls /lib/modules | sort -V | while read -r k; do image "$k" >/dev/null && echo "$k"; done | tail -1; } | awk '!s[$0]++'; }
+set_theme() { if command -v update-alternatives >/dev/null && update-alternatives --query default.plymouth >/dev/null 2>&1; then
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth $T/liquid4gnome.plymouth 200 && update-alternatives --set default.plymouth $T/liquid4gnome.plymouth
+  elif command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme liquid4gnome
+  else update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth $T/liquid4gnome.plymouth 200; fi; }
+theme_now() { update-alternatives --query default.plymouth 2>/dev/null | awk '/^Value/{print $2}' | grep . || { command -v plymouth-set-default-theme >/dev/null && plymouth-set-default-theme; }; }
+# plymouthd.conf wins over the default theme, so an old Theme= line there hides ours. UseSimpledrm draws before the real graphics driver loads
+set_conf() { mkdir -p /etc/plymouth; [ -e "$K/plymouthd.conf" ] || [ -e "$K/plymouthd.none" ] || { [ -f $PC ] && cp -p $PC "$K/plymouthd.conf" || touch "$K/plymouthd.none"; }
+  { [ -f $PC ] && grep -vE '^[[:space:]]*(\[Daemon\]|Theme|ThemeDir|UseSimpledrm|UseSimpledrmNoLuks)' $PC; } > $PC.new; printf '[Daemon]\nTheme=liquid4gnome\nUseSimpledrm=1\n' | cat - $PC.new > $PC.tmp; rm -f $PC.new; chmod 644 $PC.tmp; mv $PC.tmp $PC; }
+undo_conf() { if [ -f "$K/plymouthd.conf" ]; then cp -p "$K/plymouthd.conf" $PC; elif [ -f "$K/plymouthd.none" ]; then rm -f $PC; fi; rm -f $NC; }
+# NVIDIA only takes over the boot screen cleanly with both options on. Written only if the driver in use has one of them off
+set_nvidia() { local d=/sys/module/nvidia_drm/parameters; [ -d $d ] || return 0; [ "$(cat $d/modeset)" = Y ] && { [ ! -f $d/fbdev ] || [ "$(cat $d/fbdev)" = Y ]; } && return 0
+  echo "options nvidia-drm modeset=1$([ -f $d/fbdev ] && echo ' fbdev=1')" > $NC; echo "NVIDIA: boot screen options turned on"; }
+# Without "splash" in the kernel line Plymouth stays hidden. Adds only the words that are missing, and keeps every entry of the boot menu
+entries() { grep -cE '^[[:space:]]*(menuentry|submenu) ' /boot/grub/grub.cfg; }
+set_splash() { grep -qw splash /proc/cmdline && return 0
+  local new; new=$( { . /etc/default/grub; for f in /etc/default/grub.d/*.cfg; do [ -f "$f" ] && . "$f"; done; } >/dev/null 2>&1; l=" $GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT "; for w in quiet splash; do [[ "$l" == *" $w "* ]] || printf ' %s' $w; done )
+  [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null && grep -q 'default/grub.d' "$(command -v grub-mkconfig)" || { echo "TO DO BY HAND: add 'quiet splash' to the kernel line"; return 0; }
+  [ -n "$new" ] && { mkdir -p /etc/default/grub.d; echo "GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT$new\"" > $GC; }
+  local n; n=$(entries); cp -p /boot/grub/grub.cfg "$K/grub.cfg"
+  if update-grub >"$K/update-grub.log" 2>&1 && [ "$(entries)" -ge "$n" ] && grep -qE '^[[:space:]]*linux.* splash' /boot/grub/grub.cfg; then echo "Kernel line: splash added, $(entries) boot menu entries"; else rm -f $GC; cp -p "$K/grub.cfg" /boot/grub/grub.cfg; echo "TO DO BY HAND: could not add 'splash' to the kernel line, boot menu left as it was"; fi; }
+boot() { needs_install; local k i f m gone; BT=$(boot_tool); [ -n "$BT" ] || stop "this system uses neither initramfs-tools nor dracut: do it by hand"
+  image "$V" >/dev/null || stop "no boot image for $V"; [ -n "$(ls /usr/lib/*/plymouth/two-step.so /usr/lib*/plymouth/two-step.so 2>/dev/null)" ] || stop "the plymouth two-step module is missing (package plymouth-theme-spinner, plymouth-themes or plymouth-plugin-two-step)"
+  for k in $(kernels); do i=$(image "$k"); m=$(( $(stat -c %s "$i") / 1048576 )); [ "$(df --output=avail -m /boot | tail -1)" -gt $((m*3/2)) ] || stop "/boot has too little free space"; [ "$(df --output=avail -m /root | tail -1)" -gt $((m*3)) ] || stop "too little space for the backup"
+    cp -p "$i" "$K/initrd-$k.bak" && image_list "$i" > "$K/list-$k.old" && drivers "$K/list-$k.old" > "$K/before-$k.txt" && [ -s "$K/list-$k.old" ] || stop "no backup, nothing touched"; done
+  [ -f "$K/plymouth.txt" ] || theme_now > "$K/plymouth.txt"
   rm -rf $T; cp -r "$L/boot/liquid4gnome" $T; chown -R root:root $T; chmod -R u=rwX,go=rX $T
-  bad() { undo_theme; cp -p "$K/initrd-$V.bak" "$I"; sync; stop "$1. Boot left as it was"; }
-  update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth $T/liquid4gnome.plymouth 200 || bad "alternative"; update-alternatives --set default.plymouth $T/liquid4gnome.plymouth
-  update-initramfs -u -k "$V" || bad "could not rebuild the image"; lsinitramfs "$I" > "$K/list.txt" || bad "unreadable image"
-  grep -oE '[^/]+\.ko(\.zst|\.xz)?$' "$K/list.txt" | sort -u > "$K/after.txt"; F=$(comm -23 "$K/before.txt" "$K/after.txt" | wc -l); [ "$F" = 0 ] || bad "$F modules missing"
-  for f in liquid4gnome.plymouth throbber-0001.png watermark.png; do grep -q "themes/liquid4gnome/$f" "$K/list.txt" || bad "missing $f"; done; grep -q 'plymouth/two-step.so' "$K/list.txt" || bad "missing two-step.so"
-  sync; echo "BOOT OK: $(wc -l < "$K/after.txt") modules, none missing"; }
-undo_theme() { update-alternatives --remove default.plymouth $T/liquid4gnome.plymouth; P=$(cat "$K/plymouth.txt" 2>/dev/null); [ -n "$P" ] && [ -e "$P" ] && [ "$P" != "$T/liquid4gnome.plymouth" ] && update-alternatives --set default.plymouth "$P"; }
-undo_boot() { undo_theme; rm -rf $T; update-initramfs -u -k "$V" && echo "Boot splash restored"; }
+  bad() { undo_theme; undo_conf; for k in $(kernels); do cp -p "$K/initrd-$k.bak" "$(image "$k")"; done; sync; stop "$1. Boot left as it was"; }
+  set_theme || bad "alternative"; set_conf; set_nvidia
+  for k in $(kernels); do image_build "$k" || bad "could not rebuild the image of $k"; image_list "$(image "$k")" > "$K/list-$k.txt" || bad "unreadable image"
+    drivers "$K/list-$k.txt" > "$K/after-$k.txt"; gone=$(comm -23 "$K/before-$k.txt" "$K/after-$k.txt"); i=$(in_use $gone); [ -z "$i" ] || bad "drivers in use missing in $k: $i"
+    for f in themes/liquid4gnome/{liquid4gnome.plymouth,throbber-0001.png,watermark.png} plymouth/two-step.so; do grep -q "$f" "$K/list-$k.txt" || bad "missing $f in $k"; done
+    echo "BOOT OK: $k, $(wc -l < "$K/after-$k.txt") modules, every driver in use is there$([ -n "$gone" ] && echo " (the newer tool left out, not used here: $(echo $gone))")"; done
+  set_splash; sync; echo "Reboot to see it. If it does not show: sudo bash system.sh boot-check"; }
+# Read-only: every known reason for the splash not to show
+boot_check() { local k p d=/sys/module/nvidia_drm/parameters; BT=$(boot_tool); say() { printf '%-4s %s\n' "$1" "$2"; }
+  echo "$PRETTY_NAME, kernel $V, ${BT:-no known image tool}, plymouth $(dpkg-query -W -f='${Version}' plymouth 2>/dev/null || rpm -q plymouth 2>/dev/null)"
+  grep -qw splash /proc/cmdline && say ok "the kernel line has splash" || say BAD "the kernel line has no splash"
+  for p in nosplash nomodeset plymouth.enable=0 console=tty console=ttyS; do grep -qE "(^| )$p" /proc/cmdline && say BAD "the kernel line has $p"; done
+  p=$(theme_now); [[ "$p" == *liquid4gnome* ]] && say ok "default theme" || say BAD "the default theme is ${p:-none}"
+  p=$(grep -hE '^[[:space:]]*Theme=' $PC 2>/dev/null | tail -1 | cut -d= -f2); [ -z "$p" ] || [ "$p" = liquid4gnome ] && say ok "plymouthd.conf" || say BAD "plymouthd.conf asks for the theme $p"
+  for k in $(kernels); do image_list "$(image "$k")" > "$K/check.txt" 2>/dev/null; grep -q themes/liquid4gnome/watermark.png "$K/check.txt" && say ok "theme inside the image of $k" || say BAD "the image of $k does not have the theme"
+    grep -qE 'plymouth/renderers/drm.so' "$K/check.txt" || say BAD "the image of $k has no drm renderer"; say info "$k: graphics drivers in the image: $(drivers "$K/check.txt" | grep -E '^(nvidia.*|nouveau|amdgpu|i915|xe|radeon)\.ko' | cut -d. -f1 | tr '\n' ' ')"; done; rm -f "$K/check.txt"
+  journalctl -k -b --no-pager 2>/dev/null | grep -qiE 'simpledrm|simple-framebuffer' && say ok "early screen (simpledrm)" || say BAD "no early screen: the splash waits for the graphics driver"
+  [ -d $d ] && say info "nvidia-drm: modeset=$(cat $d/modeset) fbdev=$(cat $d/fbdev 2>/dev/null || echo '?')"
+  say info "screen drivers, in order:"; journalctl -k -b -o short-monotonic --no-pager 2>/dev/null | grep -E '\[drm\] Initialized|fb0:|frame buffer device' | cut -c1-120 | head -8
+  say info "plymouth:"; journalctl -b -o short-monotonic --no-pager -u plymouth-start -u plymouth-quit 2>/dev/null | cut -c1-140 | tail -6; systemd-analyze 2>/dev/null | head -1; }
+undo_theme() { P=$(cat "$K/plymouth.txt" 2>/dev/null); if update-alternatives --query default.plymouth >/dev/null 2>&1; then update-alternatives --remove default.plymouth $T/liquid4gnome.plymouth; [ -n "$P" ] && [ -e "$P" ] && [ "$P" != "$T/liquid4gnome.plymouth" ] && update-alternatives --set default.plymouth "$P"; elif command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme "${P:---reset}"; fi; }
+undo_boot() { BT=$(boot_tool); undo_theme; undo_conf; rm -rf $T; for k in $(kernels); do image_build "$k" || echo "FAILED: image of $k"; done; if [ -f $GC ]; then rm -f $GC; update-grub >/dev/null 2>&1 || echo "FAILED: update-grub"; fi; echo "Boot splash restored"; }
 
-for s in "$@"; do case "$s" in dns|update|cleanup|packages|prism|proton|login|boot|undo-dns|undo-login|undo-boot) echo "== $s"; ${s//-/_};; *) stop "unknown step: $s";; esac; done
+for s in "$@"; do case "$s" in dns|update|cleanup|packages|prism|proton|login|boot|boot-check|undo-dns|undo-login|undo-boot) echo "== $s"; ${s//-/_};; *) stop "unknown step: $s";; esac; done
