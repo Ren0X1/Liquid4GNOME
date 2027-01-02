@@ -13,6 +13,8 @@ import re,sys
 t=sys.argv[1]
 menu="'pipeline_cristal': {'name': <'Glass'>, 'effects': <[<{'type': <'refraction'>, 'id': <'effect_cristal'>, 'params': <{'blur_radius': <30.0>, 'tint': <0.74>, 'tint_color': <(0.08, 0.09, 0.13, 1.0)>, 'edge_size': <26.0>, 'gloss': <0.75>, 'specular_strength': <0.25>, 'edge_shadow': <0.35>, 'shadow': <0.2>, 'rgb_fringing': <0.1>}>}>]>}"
 vent="'pipeline_cristal_ventana': {'name': <'Glass windows'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_ventana'>, 'params': <{'unscaled_radius': <45>, 'brightness': <0.55>}>}>]>}"
+clara="'pipeline_gota_clara': {'name': <'Dock, light'>, 'effects': <[<{'type': <'refraction'>, 'id': <'effect_gota_clara'>, 'params': <{'blur_radius': <3.0>, 'strength': <1.0>, 'edge_size': <30.0>, 'tint': <0.07>, 'tint_color': <(1.0, 1.0, 1.0, 1.0)>, 'gloss': <1.0>, 'specular_strength': <0.45>, 'edge_shadow': <0.3>, 'shadow': <0.12>, 'rgb_fringing': <0.16>}>}>]>}"
+oscura="'pipeline_gota_oscura': {'name': <'Dock, dark'>, 'effects': <[<{'type': <'refraction'>, 'id': <'effect_gota_oscura'>, 'params': <{'blur_radius': <4.0>, 'strength': <1.0>, 'edge_size': <30.0>, 'tint': <0.34>, 'tint_color': <(0.05, 0.06, 0.08, 1.0)>, 'gloss': <1.0>, 'specular_strength': <0.6>, 'edge_glow': <0.8>, 'edge_shadow': <0.35>, 'shadow': <0.2>, 'rgb_fringing': <0.12>}>}>]>}"
 bloq="'pipeline_cristal_bloqueo': {'name': <'Glass lock screen'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_bloqueo'>, 'params': <{'unscaled_radius': <4>, 'brightness': <0.82>}>}>]>}"
 def quitar(t,k):
     a=t.find(k+':')
@@ -22,7 +24,7 @@ def quitar(t,k):
         n+=(t[c]=='{')-(t[c]=='}')
         if n==0: break
     return re.sub(r',\s*,',',',t[:a]+t[c+1:]).replace('{, ','{').replace(', }','}')
-for n,p in (("'pipeline_cristal'",menu),("'pipeline_cristal_ventana'",vent),("'pipeline_cristal_bloqueo'",bloq)):
+for n,p in (("'pipeline_cristal'",menu),("'pipeline_cristal_ventana'",vent),("'pipeline_cristal_bloqueo'",bloq),("'pipeline_gota_clara'",clara),("'pipeline_gota_oscura'",oscura)):
     t=quitar(t,n).rstrip()[:-1]+', '+p+'}'
 print(t)
 P
@@ -77,4 +79,4 @@ done
 # Without the notch extension (Cinnamon) nothing puts the buttons on the top bar: maximised windows keep their own
 [ -d "$X/notch-mac@local" ] || sed -i -E '/^\.maximized headerbar(\.default-decoration|\ button\.titlebutton)/d; /^window\.maximized headerbar windowcontrols/d' "${XDG_CONFIG_HOME:-$HOME/.config}"/gtk-3.0/gtk.css "${XDG_CONFIG_HOME:-$HOME/.config}"/gtk-4.0/gtk-{Dark,Light}.css 2>/dev/null
 true
-python3 -I ~/.local/share/liquid4gnome/dock-fix.py
+python3 -I ~/.local/share/liquid4gnome/dock-look.py

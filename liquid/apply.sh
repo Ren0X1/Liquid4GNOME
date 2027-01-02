@@ -34,12 +34,7 @@ M=org.gnome.shell.extensions.date-menu-formatter; Y=date-menu-formatter@marcinja
 e $Y $M pattern "EEE d MMM  HH:mm"; e $Y $M font-size 11
 e user-theme@gnome-shell-extensions.gcampax.github.com org.gnome.shell.extensions.user-theme name MacTahoe-Dark
 python3 -I ~/.local/share/liquid4gnome/dock.py
-# Dock that magnifies under the pointer
-z() { e dash2dock-lite@icedman.github.com org.gnome.shell.extensions.dash2dock-lite "$@"; }
-z icon-size 0.2; z animation-magnify 0.5; z animation-spread 0.75; z animation-rise 0.25; z animation-fps 0
-z edge-distance 1.0; z border-radius 5; z border-thickness 1; z border-color "(1.0, 1.0, 1.0, 0.22)"; z background-color "(0.12, 0.13, 0.17, 0.5)"
-z blur-background true; z blur-resolution 2; z icon-spacing 0.5; z dock-padding 0.5; z icon-shadow false; z open-app-animation true
-z lamp-app-animation true; z autohide-dash true; z apps-icon true; z apps-icon-front true; z trash-icon true; z mounted-icon false; z calendar-icon true; z running-indicator-style 1
+# The dock that magnifies: dock-look.py, called by glass.sh
 # Terminal: new profile, the old one is kept
 P=3ac05e00-26a0-4000-8000-0000000000ac; T=org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$P/
 L0=$(gsettings get org.gnome.Terminal.ProfilesList list); case "$L0" in *$P*) ;; *) s org.gnome.Terminal.ProfilesList list "${L0%]}, '$P']" ;; esac

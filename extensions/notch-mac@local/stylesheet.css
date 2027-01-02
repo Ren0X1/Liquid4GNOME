@@ -1,10 +1,19 @@
-.notch-forma { background-color: transparent; color: #ffffff; }
-/* version anterior, hasta volver a iniciar sesion */
-.notch-mac { background-color: #000000; border-radius: 0 0 16px 16px; color: #ffffff; }
-.notch-mac.abierto { border-radius: 0 0 30px 30px; }
-.notch-camara { width: 9px; height: 9px; border-radius: 5px; background-color: #10142a; border: 1px solid #23284a; }
-.notch-mini { icon-size: 14px; color: #32D74B; }
-.notch-dentro { padding: 16px 35px 18px 35px; spacing: 14px; }
+.isla { background-color: #000000; border-radius: 34px; color: #ffffff; }
+.isla-mini { padding: 0 11px 0 5px; }
+.isla-caratula { icon-size: 18px; border-radius: 6px; }
+.isla-eq { spacing: 2px; }
+.isla-barra { width: 3px; height: 14px; border-radius: 2px; background-color: #ff9f5a; }
+.isla-aviso { font-size: 12px; font-weight: 600; padding-left: 6px; }
+.isla-aviso.verde { color: #5ee07a; } .isla-aviso.roja { color: #ff6961; }
+.isla-pista { height: 5px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.18); }
+.isla-avance { height: 5px; border-radius: 3px; background-color: #ffffff; }
+/* Dock: el cristal lo pone la lente (.con-gota); sin ella, un fondo translucido */
+#d2daBackground { border-radius: 38px !important; }
+.modo-claro #d2daBackground { background-color: rgba(255, 255, 255, 0.24) !important; }
+.modo-oscuro #d2daBackground { background-color: rgba(16, 18, 22, 0.72) !important; }
+#d2daBackground.con-gota { background-color: transparent !important; }
+.dash-label { border-radius: 99px !important; padding: 7px 14px !important; font-weight: 600; background-color: rgba(20, 24, 28, 0.86) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; color: #ffffff !important; }
+.notch-dentro { padding: 18px 24px 22px 24px; spacing: 14px; }
 .notch-hora { font-size: 30px; font-weight: 600; }
 .notch-fecha { font-size: 13px; color: #AEAEB2; }
 .notch-bateria { font-size: 14px; font-weight: 600; }
@@ -16,6 +25,8 @@
 .notch-boton:hover { background-color: rgba(255,255,255,0.16); }
 .notch-boton StIcon { icon-size: 22px; }
 .notch-luces { spacing: 10px; padding: 0 2px 0 18px; }
+.notch-luz, .notch-boton { transition-duration: 140ms; }
+.notch-luz:active { box-shadow: inset 0 0 0 7px rgba(0, 0, 0, 0.28); }
 .notch-luz { width: 14px; height: 14px; border-radius: 7px; padding: 0; margin: 0; border: none; }
 .notch-luz.roja { background-color: #f0524f; } .notch-luz.amarilla { background-color: #f3ae1b; } .notch-luz.verde { background-color: #57cb38; }
 .notch-luz:hover { box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25); }
@@ -35,6 +46,10 @@
 .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button, .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:checked, .quick-settings .quick-toggle-has-menu .quick-toggle:checked + .quick-toggle-menu-button { min-width: 28px !important; min-height: 28px !important; padding: 0 !important; margin: 12px 10px 12px 2px !important; border: none !important; border-radius: 14px !important; background-color: transparent !important; box-shadow: none !important; }
 .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: rgba(255, 255, 255, 0.2) !important; }
 .quick-settings .quick-toggle-has-menu .quick-toggle-separator { width: 0; background-color: transparent !important; }
+#panel { transition-duration: 260ms !important; }
+#panel .panel-button { transition-duration: 160ms !important; }
+.quick-settings .quick-toggle, .quick-settings .icon-button { transition-duration: 160ms !important; }
+.popup-menu-item { transition-duration: 110ms !important; }
 #panel { background-color: rgba(0, 0, 0, 0) !important; background-gradient-direction: vertical !important; background-gradient-start: rgba(0, 0, 0, 0.34) !important; background-gradient-end: rgba(0, 0, 0, 0) !important; }
 #panel.barra-ventanas { background-gradient-direction: none !important; background-color: rgba(22, 22, 25, 0.5) !important; }
 #panel.barra-opaca { background-gradient-direction: none !important; background-color: rgba(22, 22, 25, 0.95) !important; }

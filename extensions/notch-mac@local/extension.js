@@ -1,4 +1,4 @@
-// Notch tipo MacBook. Hecho a medida para este equipo.
+// Barra de arriba y, en portatiles, una isla que solo sale cuando pasa algo. Hecho a medida para este proyecto.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -11,29 +11,37 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {MprisSource} from 'resource:///org/gnome/shell/ui/mpris.js';
 
-const ANCHO = 190, ANCHO_MUSICA = 240, ANCHO_ABIERTO = 420, MS = 260;
-const OREJA = 9; // curva hacia fuera que une el notch con el borde de la pantalla
+const CERRADA = [210, 26], ABIERTA = 390, MS = 320;
+const DOCK = 'dash2dock-lite@icedman.github.com', LENTE = 'blur-my-shell@aunetx';
 const FILA = Clutter.Orientation.HORIZONTAL, COL = Clutter.Orientation.VERTICAL, CEN = Clutter.ActorAlign.CENTER;
 
 export default class NotchMac extends Extension {
     enable() {
-        this._abierto = false;
+        this._abierto = this._sonaba = false;
+        this._cargaba = this._poca = undefined;
         // En un sobremesa no hay notch: quedan los botones, la barra y el nombre de la aplicacion
         this._portatil = this._esPortatil();
-        this._notch = new St.Widget({style_class: 'notch-forma', reactive: true, track_hover: true,
-            clip_to_allocation: true, layout_manager: new Clutter.BinLayout(), accessible_name: 'Notch'});
+        this._notch = new St.Widget({style_class: 'isla', reactive: false, track_hover: true, opacity: 0, width: 0, height: 0,
+            clip_to_allocation: true, layout_manager: new Clutter.BinLayout(), accessible_name: 'Actividad'});
 
-        this._fondo = new St.DrawingArea({x_expand: true, y_expand: true});
-        this._fondo.connect('repaint', a => this._dibujar(a));
-        this._notch.add_child(this._fondo);
-
-        // Cerrado: camara y, si suena algo, un icono a la izquierda
-        this._mini = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-        this._nota = new St.Icon({icon_name: 'audio-x-generic-symbolic', style_class: 'notch-mini', visible: false,
-            x_expand: true, x_align: Clutter.ActorAlign.START, y_align: CEN, translation_x: 14 + OREJA});
-        this._mini.add_child(this._nota);
-        this._mini.add_child(new St.Widget({style_class: 'notch-camara', x_expand: true, y_expand: true, x_align: CEN, y_align: CEN}));
+        // Cerrada con musica: caratula a la izquierda y ecualizador a la derecha
+        this._mini = new St.BoxLayout({style_class: 'isla-mini', x_expand: true, y_expand: true});
+        this._nota = new St.Icon({style_class: 'isla-caratula', y_align: CEN});
+        this._eq = new St.BoxLayout({style_class: 'isla-eq', x_expand: true, x_align: Clutter.ActorAlign.END, y_align: CEN});
+        for (let i = 0; i < 4; i++) {
+            const b = new St.Widget({style_class: 'isla-barra', y_align: CEN});
+            b.set_pivot_point(0.5, 0.5);
+            this._eq.add_child(b);
+        }
+        this._mini.add_child(this._nota); this._mini.add_child(this._eq);
         this._notch.add_child(this._mini);
+
+        // Cerrada con un aviso de bateria
+        this._avisoCaja = new St.BoxLayout({style_class: 'isla-mini', x_expand: true, y_expand: true, opacity: 0});
+        this._avisoTexto = new St.Label({style_class: 'isla-aviso', x_expand: true, y_align: CEN});
+        this._avisoDato = new St.Label({style_class: 'isla-aviso', y_align: CEN});
+        this._avisoCaja.add_child(this._avisoTexto); this._avisoCaja.add_child(this._avisoDato);
+        this._notch.add_child(this._avisoCaja);
 
         // Abierto
         this._dentro = new St.BoxLayout({style_class: 'notch-dentro', orientation: COL, opacity: 0, visible: false,
@@ -71,6 +79,10 @@ export default class NotchMac extends Extension {
         this._sig = boton('media-skip-forward-symbolic', 'Siguiente', p => this._saltar(p, 'next'));
         this._musica.add_child(this._portada); this._musica.add_child(textos); this._musica.add_child(mandos);
         this._dentro.add_child(this._musica);
+        this._pista = new St.Widget({style_class: 'isla-pista', x_expand: true, visible: false});
+        this._avance = new St.Widget({style_class: 'isla-avance'});
+        this._pista.add_child(this._avance);
+        this._dentro.add_child(this._pista);
         this._notch.add_child(this._dentro);
 
         if (this._portatil) Main.layoutManager.addTopChrome(this._notch, {affectsStruts: false, trackFullscreen: true});
@@ -79,8 +91,8 @@ export default class NotchMac extends Extension {
         Main.layoutManager.connectObject('monitors-changed', () => this._medir(false), this);
         Main.panel.connectObject('notify::height', () => this._medir(false), this);
 
-        this._reloj = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 5, () => {
-            if (this._abierto) this._ponerHora();
+        this._reloj = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 1, () => {
+            if (this._abierto) { this._ponerHora(); this._ponerAvance(); }
             return GLib.SOURCE_CONTINUE;
         });
         this._cancel = new Gio.Cancellable();
@@ -95,12 +107,13 @@ export default class NotchMac extends Extension {
         this._ponerApp();
         this._ponerLuces();
         this._vigilarVentanas();
+        this._ponerGota();
         // En la pantalla de bloqueo solo queda la hoja de estilo: ni notch ni nombre de aplicacion
         const modo = () => {
             const libre = !Main.sessionMode.isLocked;
-            this._notch.opacity = libre ? 255 : 0; this._notch.reactive = libre;
+            this._medir(false);
             this._app.container.visible = libre;
-            if (!libre) this._luces.visible = false;
+            if (!libre) { this._luces.remove_all_transitions(); this._luces.visible = this._lucesSi = false; }
             else this._mirarBarra();
         };
         Main.sessionMode.connectObject('updated', modo, this);
@@ -173,7 +186,8 @@ export default class NotchMac extends Extension {
     // Botones de la ventana maximizada en la barra; su barra de titulo la esconde glass.sh con CSS
     _ponerLuces() {
         this._maxi = null; this._propios = new WeakMap();
-        this._luces = new St.BoxLayout({style_class: 'notch-luces', y_align: CEN, visible: false});
+        this._lucesSi = false;
+        this._luces = new St.BoxLayout({style_class: 'notch-luces', y_align: CEN, visible: false, clip_to_allocation: true});
         for (const [clase, nombre, f] of [
             ['roja', 'Cerrar', v => v.delete(global.get_current_time())],
             ['amarilla', 'Minimizar', v => v.minimize()],
@@ -196,7 +210,29 @@ export default class NotchMac extends Extension {
         while (v && !v.is_maximized() && v.get_transient_for()) v = v.get_transient_for();
         this._maxi = !Main.overview.visible && !Main.sessionMode.isLocked && vale(v) ? v : null;
         if (this._maxi) Main.panel._leftBox.set_child_at_index(this._luces, 0);
-        this._luces.visible = !!this._maxi;
+        this._verLuces(!!this._maxi);
+    }
+
+    // Entran uno detras de otro y el nombre del programa se aparta a la vez, sin saltos
+    _verLuces(si) {
+        if (this._lucesSi === si) return;
+        this._lucesSi = si;
+        const c = this._luces, bs = c.get_children(), rebote = Clutter.AnimationMode.EASE_OUT_BACK, suave = Clutter.AnimationMode.EASE_OUT_CUBIC;
+        const desde = c.visible ? c.width : 0;
+        c.remove_all_transitions();
+        c.visible = true; c.width = -1;
+        const ancho = c.get_preferred_width(-1)[1];
+        c.width = desde;
+        c.ease({width: si ? ancho : 0, duration: 240, mode: suave, onComplete: () => {
+            if (this._luces !== c) return;
+            c.width = -1; c.visible = this._lucesSi;
+        }});
+        bs.forEach((b, i) => {
+            b.remove_all_transitions();
+            b.set_pivot_point(0.5, 0.5);
+            if (si && !desde) b.set({scale_x: 0, scale_y: 0, opacity: 0});
+            b.ease({scale_x: si ? 1 : 0, scale_y: si ? 1 : 0, opacity: si ? 255 : 0, delay: si ? 40 + i * 45 : 0, duration: si ? 260 : 140, mode: si ? rebote : suave});
+        });
     }
 
     // Brave, Firefox, Electron y los programas Qt dibujan sus propios botones y no siguen el CSS de GTK: ahi no se repiten.
@@ -234,23 +270,67 @@ export default class NotchMac extends Extension {
         else Main.panel.remove_style_class_name(nombre);
     }
 
-    // Forma negra: esquinas de arriba hacia fuera y de abajo redondeadas
-    _dibujar(area) {
-        const cr = area.get_context(), [w, h] = area.get_surface_size();
-        const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const o = OREJA * s, b = Math.min(28 * s, Math.max(11 * s, h * 0.3)), P = Math.PI;
-        cr.moveTo(0, 0);
-        cr.arc(0, o, o, -P / 2, 0);
-        cr.lineTo(o, h - b);
-        cr.arcNegative(o + b, h - b, b, P, P / 2);
-        cr.lineTo(w - o - b, h);
-        cr.arcNegative(w - o - b, h - b, b, P / 2, 0);
-        cr.lineTo(w - o, o);
-        cr.arc(w, o, o, P, P * 1.5);
-        cr.closePath();
-        cr.setSourceRGBA(0, 0, 0, 1);
-        cr.fill();
-        cr.$dispose();
+    // Dock de cristal: la lente de Blur my Shell puesta en el fondo de Dash2Dock, clara u oscura segun el modo del sistema.
+    // Si falta alguna de las dos, la hoja de estilo le deja un fondo translucido normal
+    _ponerGota() {
+        this._gotas = new Map();
+        const mirar = () => {
+            if (this._gotaId) return;
+            this._gotaId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                this._gotaId = 0;
+                this._mirarGota().catch(e => logError(e, 'Dock: cristal'));
+                return GLib.SOURCE_REMOVE;
+            });
+        };
+        Main.extensionManager.connectObject('extension-state-changed', (_m, e) => { if (e.uuid === DOCK || e.uuid === LENTE) mirar(); }, this);
+        // Al cambiar de pantalla el dock se crea otra vez
+        Main.uiGroup.connectObject('child-added', mirar, this);
+        St.Settings.get().connectObject('notify::color-scheme', () => this._ponerModo(), this);
+        this._ponerModo();
+        mirar();
+    }
+
+    _ponerModo() {
+        const oscuro = St.Settings.get().color_scheme === St.SystemColorScheme.PREFER_DARK;
+        this._cristal = oscuro ? 'pipeline_gota_oscura' : 'pipeline_gota_clara';
+        Main.uiGroup.remove_style_class_name(oscuro ? 'modo-claro' : 'modo-oscuro');
+        Main.uiGroup.add_style_class_name(oscuro ? 'modo-oscuro' : 'modo-claro');
+        for (const {g} of this._gotas.values()) g.change_pipeline_to(this._cristal);
+    }
+
+    async _mirarGota() {
+        const activa = u => { const e = Main.extensionManager.lookup(u); return e?.state === 1 ? e : null; };
+        const lente = activa(LENTE), obra = lente?.stateObj?._effects_manager;
+        for (const [fondo, v] of this._gotas) if (v.obra !== obra) this._quitarGota(fondo);
+        if (!obra || !activa(DOCK)) return;
+        const {DynamicPipeline} = await import(lente.dir.resolve_relative_path('render/dynamic_surface.js').get_uri());
+        // Mientras se cargaba pudo apagarse cualquiera de las tres
+        if (!this._gotas || lente.stateObj?._effects_manager !== obra) return;
+        for (const {_background: fondo} of activa(DOCK)?.stateObj?.docks ?? []) {
+            if (!fondo || this._gotas.has(fondo)) continue;
+            const g = new DynamicPipeline(obra, lente.stateObj._pipelines_manager, this._cristal, {corner_radius: Math.floor(fondo.height / 2)});
+            this._gotas.set(fondo, {g, obra});
+            g.attach_to_container(fondo, 'liquid4gnome-gota');
+            fondo.add_style_class_name('con-gota');
+            fondo.connectObject('notify::height', () => g.set_corner_radius(Math.floor(fondo.height / 2)),
+                'destroy', () => this._gotas?.delete(fondo), this);
+        }
+    }
+
+    _quitarGota(fondo) {
+        const {g, obra} = this._gotas.get(fondo);
+        this._gotas.delete(fondo);
+        fondo.disconnectObject(this);
+        fondo.remove_style_class_name('con-gota');
+        const a = g.actor;
+        // Si Blur my Shell se apago antes, ya solto sus señales y efectos: se le da un gestor vacio para no soltarlos dos veces
+        if (Main.extensionManager.lookup(LENTE)?.stateObj?._effects_manager !== obra) {
+            const nadie = {disconnect() {}, remove() {}};
+            g.pipelinesManager = g.effectsManager = nadie;
+            if (g.pipeline) g.pipeline.pipelines_manager = g.pipeline.effects_manager = nadie;
+            if (g.roundedPipeline) g.roundedPipeline.effectsManager = nadie;
+        }
+        try { g.destroy(); } catch (e) { logError(e, 'Dock: quitar el cristal'); try { a?.destroy(); } catch {} }
     }
 
     // Nombre de la aplicacion en uso, en negrita junto a la manzana, con un menu corto
@@ -264,7 +344,15 @@ export default class NotchMac extends Extension {
             // Al abrir el menu ninguna ventana tiene el foco: se conserva la ultima
             if (this._app.menu.isOpen) return;
             this._enUso = wt.focus_app;
-            this._appTexto.text = this._enUso?.get_name() ?? 'Escritorio';
+            const n = this._enUso?.get_name() ?? 'Escritorio', l = this._appTexto;
+            if (l.text === n && !l.get_transition('opacity')) return;
+            if (!l.text) { l.text = n; return; }
+            l.remove_all_transitions();
+            l.ease({opacity: 0, translation_y: -5, duration: 90, mode: Clutter.AnimationMode.EASE_IN_QUAD, onComplete: () => {
+                if (this._appTexto !== l) return;
+                l.text = n; l.translation_y = 6;
+                l.ease({opacity: 255, translation_y: 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            }});
         };
         wt.connectObject('notify::focus-app', ver, this);
         this._app.menu.connect('open-state-changed', (m, abierto) => {
@@ -288,8 +376,12 @@ export default class NotchMac extends Extension {
     disable() {
         Shell.WindowTracker.get_default().disconnectObject(this);
         this._luces.destroy(); this._luces = this._maxi = this._propios = null;
-        this._app.destroy(); this._app = this._appTexto = this._enUso = this._fondo = null;
-        for (const t of ['_reloj', '_espera', '_pendiente'])
+        this._app.destroy(); this._app = this._appTexto = this._enUso = null;
+        St.Settings.get().disconnectObject(this); Main.extensionManager.disconnectObject(this); Main.uiGroup.disconnectObject(this);
+        for (const fondo of [...this._gotas.keys()]) this._quitarGota(fondo);
+        this._gotas = null;
+        Main.uiGroup.remove_style_class_name('modo-claro'); Main.uiGroup.remove_style_class_name('modo-oscuro');
+        for (const t of ['_reloj', '_espera', '_pendiente', '_avisoId', '_pausaId', '_eqId', '_gotaId'])
             if (this[t]) { GLib.source_remove(this[t]); this[t] = 0; }
         for (const v of this._ventanas) v.disconnectObject(this);
         this._ventanas = null;
@@ -304,13 +396,15 @@ export default class NotchMac extends Extension {
         Main.layoutManager.disconnectObject(this);
         Main.panel.disconnectObject(this);
         this._notch.destroy(); this._notch = null;
+        this._avisoCaja = this._avisoTexto = this._avisoDato = this._eq = this._pista = this._avance = null;
         this._mini = this._nota = this._dentro = this._hora = this._fecha = this._batTexto = this._batIcono = null;
         this._musica = this._portada = this._titulo = this._artista = this._antes = this._play = this._sig = null;
     }
 
     _centrar() {
         const m = Main.layoutManager.primaryMonitor;
-        if (m) this._notch.set_position(m.x + Math.round((m.width - this._notch.width) / 2), m.y);
+        // Solo la x: la altura la anima _medir
+        if (m) this._notch.x = m.x + Math.round((m.width - this._notch.width) / 2);
     }
 
     _ponerHora() {
@@ -330,26 +424,80 @@ export default class NotchMac extends Extension {
         });
     }
 
+    // Que toca enseñar: abierta si el raton esta encima, si no el aviso, si no la musica, y si no hay nada, nada
+    _estado() {
+        if (Main.sessionMode.isLocked) return 'nada';
+        if (this._abierto) return 'abierta';
+        if (this._avisoId) return 'aviso';
+        return this._player && (this._player.status === 'Playing' || this._pausaId) ? 'musica' : 'nada';
+    }
+
     _medir(animar) {
-        if (!this._portatil) return;
-        const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const suena = !!this._player && this._player.status === 'Playing';
-        let w = ((suena ? ANCHO_MUSICA : ANCHO) + 2 * OREJA) * s, h = Math.max(24 * s, Main.panel.height);
-        this._nota.visible = suena;
+        if (!this._portatil || !this._notch) return;
+        const s = St.ThemeContext.get_for_stage(global.stage).scale_factor, y0 = Main.layoutManager.primaryMonitor?.y ?? 0;
+        const e = this._estado(), alto = CERRADA[1] * s;
+        let w = CERRADA[0] * s, h = alto, y = y0 + Math.max(2 * s, Math.round((Main.panel.height - alto) / 2));
         this._musica.visible = !!this._player;
-        if (this._abierto) {
-            this._ponerHora();
+        if (e === 'abierta') {
+            this._ponerHora(); this._ponerAvance();
             this._dentro.visible = true;
-            w = (ANCHO_ABIERTO + 2 * OREJA) * s;
+            w = ABIERTA * s;
             h = this._dentro.get_preferred_height(w)[1];
-        }
-        const d = animar ? MS : 0, mode = Clutter.AnimationMode.EASE_OUT_CUBIC, abierto = this._abierto;
-        this._notch.remove_all_transitions(); this._dentro.remove_all_transitions(); this._mini.remove_all_transitions();
-        this._notch.ease({width: w, height: h, duration: d, mode});
-        this._mini.ease({opacity: abierto ? 0 : 255, duration: d / 2, mode});
-        this._dentro.ease({opacity: abierto ? 255 : 0, duration: abierto ? d : d / 3, mode,
+            y = y0 + 8 * s;
+        } else if (e === 'nada') w = h = alto / 2;
+        this._notch.reactive = e !== 'nada';
+        const d = animar ? MS : 0, mode = Clutter.AnimationMode.EASE_OUT_CUBIC;
+        const crece = e === 'nada' || e === this._ultimo ? mode : Clutter.AnimationMode.EASE_OUT_BACK;
+        this._ultimo = e;
+        for (const a of [this._notch, this._dentro, this._mini, this._avisoCaja]) a.remove_all_transitions();
+        this._notch.ease({width: w, height: h, y, duration: d, mode: crece});
+        this._notch.ease({opacity: e === 'nada' ? 0 : 255, duration: d / 2, mode});
+        this._mini.ease({opacity: e === 'musica' ? 255 : 0, duration: d / 2, mode});
+        this._avisoCaja.ease({opacity: e === 'aviso' ? 255 : 0, duration: d / 2, mode});
+        this._dentro.ease({opacity: e === 'abierta' ? 255 : 0, duration: e === 'abierta' ? d : d / 3, mode,
             onComplete: () => { if (this._dentro && !this._abierto) this._dentro.visible = false; }});
+        this._ecualizar(e === 'musica' && this._player.status === 'Playing');
         this._centrar();
+    }
+
+    // Ocho pasos por segundo y solo mientras se ve: a 60 gastaria bateria para nada
+    _ecualizar(mover) {
+        if (mover === !!this._eqId) return;
+        if (!mover) {
+            GLib.source_remove(this._eqId); this._eqId = 0;
+            for (const b of this._eq.get_children()) b.scale_y = 0.25;
+            return;
+        }
+        let n = 0;
+        this._eqId = GLib.timeout_add(GLib.PRIORITY_LOW, 125, () => {
+            n++;
+            if (this._notch.visible) this._eq.get_children().forEach((b, i) => { b.scale_y = 0.3 + 0.7 * Math.abs(Math.sin(n * (0.55 + i * 0.17) + i * 1.9)); });
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _ponerAvance() {
+        const p = this._player, m = p?._playerProxy?.Metadata, largo = Number(m?.['mpris:length']?.deepUnpack() ?? 0);
+        this._pista.visible = largo > 0;
+        if (!largo) return;
+        Gio.DBus.session.call(p._busName, '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'Get',
+            new GLib.Variant('(ss)', ['org.mpris.MediaPlayer2.Player', 'Position']), null, Gio.DBusCallFlags.NONE, 1000, this._cancel, (c, res) => {
+                try {
+                    const pos = Number(c.call_finish(res).recursiveUnpack()[0]);
+                    if (this._avance) this._avance.width = Math.round(this._pista.width * Math.min(1, Math.max(0, pos / largo)));
+                } catch { if (this._pista) this._pista.visible = false; }
+            });
+    }
+
+    _avisar(texto, dato, clase, segundos) {
+        this._avisoTexto.text = texto; this._avisoDato.text = dato;
+        this._avisoDato.style_class = `isla-aviso ${clase}`;
+        if (this._avisoId) GLib.source_remove(this._avisoId);
+        this._avisoId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, segundos, () => {
+            this._avisoId = 0; this._medir(true);
+            return GLib.SOURCE_REMOVE;
+        });
+        this._medir(true);
     }
 
     _bateria() {
@@ -364,7 +512,12 @@ export default class NotchMac extends Extension {
                 const ver = () => {
                     const v = n => p.get_cached_property(n)?.unpack();
                     if (!this._batTexto || v('IsPresent') === false) return;
-                    this._batTexto.text = `${Math.round(v('Percentage') ?? 0)} %`;
+                    const n = Math.round(v('Percentage') ?? 0), carga = [1, 4, 5].includes(v('State')), poca = !carga && n <= 15;
+                    this._batTexto.text = `${n} %`;
+                    // Solo al enchufar y al bajar del 15 %, no al iniciar sesion
+                    if (carga && this._cargaba === false) this._avisar('Cargando', `${n} %`, 'verde', 4);
+                    else if (poca && this._poca === false) this._avisar('Batería baja', `${n} %`, 'roja', 6);
+                    this._cargaba = carga; this._poca = poca;
                     this._batIcono.icon_name = v('IconName') || 'battery-symbolic';
                 };
                 p.connectObject('g-properties-changed', ver, this);
@@ -403,6 +556,7 @@ export default class NotchMac extends Extension {
     }
 
     _ponerMusica() {
+        const antes = this._player?.status === 'Playing' || this._sonaba;
         const todos = [...this._players], p = todos.find(x => x.status === 'Playing') ?? todos.find(x => x.trackTitle) ?? null;
         this._player = p;
         if (this._cargaId && (p?.trackTitle ?? '') !== this._tituloViejo) this._cargando(null);
@@ -416,7 +570,24 @@ export default class NotchMac extends Extension {
             if (u?.startsWith('file://')) this._portada.gicon = new Gio.FileIcon({file: Gio.File.new_for_uri(u)});
             else if (p.app) this._portada.gicon = p.app.get_icon();
             else { this._portada.gicon = null; this._portada.icon_name = 'audio-x-generic-symbolic'; }
+            if (this._titulo.text !== this._tituloVisto) {
+                this._tituloVisto = this._titulo.text;
+                for (const a of [this._portada, this._nota]) {
+                    a.set_pivot_point(0.5, 0.5); a.remove_all_transitions();
+                    a.set({scale_x: 0.8, scale_y: 0.8, opacity: 90});
+                    a.ease({scale_x: 1, scale_y: 1, opacity: 255, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+                }
+            }
+            this._nota.gicon = this._portada.gicon;
+            if (!this._nota.gicon) this._nota.icon_name = 'audio-x-generic-symbolic';
         }
+        // En pausa aguanta unos segundos antes de esconderse
+        this._sonaba = p?.status === 'Playing';
+        if (this._pausaId && (this._sonaba || !p)) { GLib.source_remove(this._pausaId); this._pausaId = 0; }
+        if (antes && p && !this._sonaba && !this._pausaId) this._pausaId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 8, () => {
+            this._pausaId = 0; this._medir(true);
+            return GLib.SOURCE_REMOVE;
+        });
         this._medir(true);
     }
 }

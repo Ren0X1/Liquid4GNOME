@@ -20,8 +20,8 @@ GNOME can look stunning, but getting there usually means a dozen extensions that
 
 ### 🪟 The desktop
 - 💧 **Liquid Glass menus** — quick settings, calendar, notifications and app menus refract and blur what is really behind them.
-- 🚢 **A dock that magnifies** under the pointer, floats above the edge and hides when a window needs the space.
-- 🕳️ **A notch that does something** (laptops only) — hover it for the time, the battery and whatever is playing, with artwork and controls.
+- 🚢 **A liquid glass dock** that bends what is behind it, clear or smoked with the light or dark mode, swells under the pointer on springs and hides when a window needs the space.
+- 🕳️ **A floating island** (laptops only) — it appears when music plays, the charger goes in or the battery runs low; hover it for the time, artwork and controls.
 - 🖱️ **A desktop you can use** — icons, right click and selecting with the mouse, also outside Ubuntu.
 - 🌈 **Lights that match** — optional: an RGB keyboard and mouse take the colour of each wallpaper, through OpenRGB.
 - 🚦 **One bar when maximised** — the window buttons move up to the top bar and the empty title bar goes away.
@@ -130,7 +130,7 @@ Top bar, notch, window styles and icons, nothing else: no programs, no `sudo`, a
 | ⏱️ **Interval** | `EVERY` (seconds) at the top of `wallpapers.sh`, then `wallpapers.sh start` |
 | 🎨 **Logo and colour** | `python3 ~/.local/share/liquid4gnome/branding.py <distro>`, then `apply.sh` |
 | 💧 **Glass** | Tint, blur and opacity live in `glass.sh`; run `apply.sh` afterwards |
-| 🚢 **Dock** | The `z …` lines of `apply.sh` |
+| 🚢 **Dock** | The settings at the end of `liquid/dock-look.py`; the glass, `clara` and `oscura` in `liquid/glass.sh` |
 | 🔤 **Language** | The notch, the app menu and the greeting are in Spanish: edit `extension.js` in `notch-mac@local` and `~/.config/fastfetch/config.jsonc` |
 
 ---
