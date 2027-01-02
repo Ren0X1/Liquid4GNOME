@@ -12,7 +12,7 @@ python3 ~/.local/share/liquid4gnome/branding.py
 import re,sys
 t=sys.argv[1]
 menu="'pipeline_cristal': {'name': <'Glass'>, 'effects': <[<{'type': <'refraction'>, 'id': <'effect_cristal'>, 'params': <{'blur_radius': <30.0>, 'tint': <0.74>, 'tint_color': <(0.08, 0.09, 0.13, 1.0)>, 'edge_size': <26.0>, 'gloss': <0.75>, 'specular_strength': <0.25>, 'edge_shadow': <0.35>, 'shadow': <0.2>, 'rgb_fringing': <0.1>}>}>]>}"
-vent="'pipeline_cristal_ventana': {'name': <'Glass windows'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_ventana'>, 'params': <{'unscaled_radius': <45>, 'brightness': <0.85>}>}>]>}"
+vent="'pipeline_cristal_ventana': {'name': <'Glass windows'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_ventana'>, 'params': <{'unscaled_radius': <45>, 'brightness': <0.55>}>}>]>}"
 bloq="'pipeline_cristal_bloqueo': {'name': <'Glass lock screen'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_cristal_bloqueo'>, 'params': <{'unscaled_radius': <4>, 'brightness': <0.82>}>}>]>}"
 def quitar(t,k):
     a=t.find(k+':')
@@ -28,7 +28,7 @@ print(t)
 P
 )"
 b popup pipeline-auto-mode false; b popup pipeline pipeline_cristal
-b applications pipeline-auto-mode false; b applications pipeline pipeline_cristal_ventana; b applications static-blur true
+b applications pipeline-auto-mode false; b applications pipeline pipeline_cristal_ventana; b applications static-blur false
 b applications opacity 255; b applications dynamic-opacity false; b applications corner-radius 24
 b applications whitelist "['org.gnome.Terminal', 'gnome-terminal-server', 'org.gnome.Nautilus', 'org.gnome.Settings', 'shotwell', 'Shotwell', 'org.gnome.Shotwell']"; b applications blur true
 # Terminal
