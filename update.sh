@@ -1,6 +1,6 @@
 #!/bin/bash
-# Only the fixes, on a computer that already has Liquid4GNOME: top bar and notch, window styles and icons.
-# It does not touch your programs, dock, wallpapers, terminal files or anything that needs sudo. Usage: git pull --ff-only && bash update.sh
+# Only the fixes, on a computer that already has Liquid4GNOME: top bar and notch, window styles, dock fixes and icons.
+# It does not touch your programs, wallpapers, terminal files or anything that needs sudo. Usage: git pull --ff-only && bash update.sh
 [ "$(id -u)" != 0 ] || { echo "Run it without sudo"; exit 1; }
 Q=$(dirname "$(readlink -f "$0")"); E="$HOME/.local/share/liquid4gnome"; N="$HOME/.local/share/gnome-shell/extensions/notch-mac@local"
 [ -f "$E/brand.json" ] && [ -d "$N" ] || { echo "STOPPED: Liquid4GNOME is not installed here, use install.sh"; exit 1; }

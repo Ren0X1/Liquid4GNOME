@@ -26,4 +26,6 @@ for k in range(N):
 import re,shutil
 G=re.search(r'<path.*/>',open(f"{os.path.expanduser('~/.local/share/liquid4gnome/logos')}/{M['id']}-symbolic.svg").read()).group(0)
 guardar(f'<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 100 100">{G}</svg>',150,150,'watermark.png')
+# two-step refuses to show anything without lock.png, even when no disk asks for a password
+guardar('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M6 15V10a7 7 0 0 1 14 0v5" fill="none" stroke="#fff" stroke-width="3"/><rect x="2" y="14" width="22" height="18" rx="4.5" fill="#fff"/></svg>',26,34,'lock.png')
 open(D+'/../logo.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 100 100">{G}</svg>')

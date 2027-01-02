@@ -77,3 +77,4 @@ done
 # Without the notch extension (Cinnamon) nothing puts the buttons on the top bar: maximised windows keep their own
 [ -d "$X/notch-mac@local" ] || sed -i -E '/^\.maximized headerbar(\.default-decoration|\ button\.titlebutton)/d; /^window\.maximized headerbar windowcontrols/d' "${XDG_CONFIG_HOME:-$HOME/.config}"/gtk-3.0/gtk.css "${XDG_CONFIG_HOME:-$HOME/.config}"/gtk-4.0/gtk-{Dark,Light}.css 2>/dev/null
 true
+python3 -I ~/.local/share/liquid4gnome/dock-fix.py

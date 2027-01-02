@@ -118,9 +118,11 @@ set_theme() { if command -v update-alternatives >/dev/null && update-alternative
   elif command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme liquid4gnome
   else update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth $T/liquid4gnome.plymouth 200; fi; }
 theme_now() { update-alternatives --query default.plymouth 2>/dev/null | awk '/^Value/{print $2}' | grep . || { command -v plymouth-set-default-theme >/dev/null && plymouth-set-default-theme; }; }
-# plymouthd.conf wins over the default theme, so an old Theme= line there hides ours. UseSimpledrm draws before the real graphics driver loads
+# plymouthd.conf wins over the default theme, so an old Theme= line there hides ours. UseSimpledrm draws before the real graphics driver loads.
+# Plymouth refuses that early screen at 640x480, 800x600 and 1024x768 (usual on BIOS) until DeviceTimeout, 8 s by default: too late
 set_conf() { mkdir -p /etc/plymouth; [ -e "$K/plymouthd.conf" ] || [ -e "$K/plymouthd.none" ] || { [ -f $PC ] && cp -p $PC "$K/plymouthd.conf" || touch "$K/plymouthd.none"; }
-  { [ -f $PC ] && grep -vE '^[[:space:]]*(\[Daemon\]|Theme|ThemeDir|UseSimpledrm|UseSimpledrmNoLuks)' $PC; } > $PC.new; printf '[Daemon]\nTheme=liquid4gnome\nUseSimpledrm=1\n' | cat - $PC.new > $PC.tmp; rm -f $PC.new; chmod 644 $PC.tmp; mv $PC.tmp $PC; }
+  { [ -f $PC ] && grep -vE '^[[:space:]]*(\[Daemon\]|Theme|ThemeDir|UseSimpledrm|UseSimpledrmNoLuks|DeviceTimeout)[[:space:]]*(=|$)' $PC; } > $PC.new; printf "[Daemon]\nTheme=liquid4gnome\nUseSimpledrm=1\n$(early_screen && echo 'DeviceTimeout=0.5\n')" | cat - $PC.new > $PC.tmp; rm -f $PC.new; chmod 644 $PC.tmp; mv $PC.tmp $PC; }
+early_screen() { journalctl -k -b --no-pager 2>/dev/null | grep -qiE 'simpledrm|simple-framebuffer'; }
 undo_conf() { if [ -f "$K/plymouthd.conf" ]; then cp -p "$K/plymouthd.conf" $PC; elif [ -f "$K/plymouthd.none" ]; then rm -f $PC; fi; rm -f $NC; }
 # NVIDIA only takes over the boot screen cleanly with both options on. Written only if the driver in use has one of them off
 set_nvidia() { local d=/sys/module/nvidia_drm/parameters; [ -d $d ] || return 0; [ "$(cat $d/modeset)" = Y ] && { [ ! -f $d/fbdev ] || [ "$(cat $d/fbdev)" = Y ]; } && return 0
@@ -138,12 +140,13 @@ boot() { needs_install; local k i f m gone; BT=$(boot_tool); [ -n "$BT" ] || sto
   for k in $(kernels); do i=$(image "$k"); m=$(( $(stat -c %s "$i") / 1048576 )); [ "$(df --output=avail -m /boot | tail -1)" -gt $((m*3/2)) ] || stop "/boot has too little free space"; [ "$(df --output=avail -m /root | tail -1)" -gt $((m*3)) ] || stop "too little space for the backup"
     cp -p "$i" "$K/initrd-$k.bak" && image_list "$i" > "$K/list-$k.old" && drivers "$K/list-$k.old" > "$K/before-$k.txt" && [ -s "$K/list-$k.old" ] || stop "no backup, nothing touched"; done
   [ -f "$K/plymouth.txt" ] || theme_now > "$K/plymouth.txt"
+  for f in lock entry bullet; do [ -s "$L/boot/liquid4gnome/$f.png" ] || stop "the theme has no $f.png: run update.sh first (as $U, without sudo)"; done
   rm -rf $T; cp -r "$L/boot/liquid4gnome" $T; chown -R root:root $T; chmod -R u=rwX,go=rX $T
   bad() { undo_theme; undo_conf; for k in $(kernels); do cp -p "$K/initrd-$k.bak" "$(image "$k")"; done; sync; stop "$1. Boot left as it was"; }
   set_theme || bad "alternative"; set_conf; set_nvidia
   for k in $(kernels); do image_build "$k" || bad "could not rebuild the image of $k"; image_list "$(image "$k")" > "$K/list-$k.txt" || bad "unreadable image"
     drivers "$K/list-$k.txt" > "$K/after-$k.txt"; gone=$(comm -23 "$K/before-$k.txt" "$K/after-$k.txt"); i=$(in_use $gone); [ -z "$i" ] || bad "drivers in use missing in $k: $i"
-    for f in themes/liquid4gnome/{liquid4gnome.plymouth,throbber-0001.png,watermark.png} plymouth/two-step.so; do grep -q "$f" "$K/list-$k.txt" || bad "missing $f in $k"; done
+    for f in themes/liquid4gnome/{liquid4gnome.plymouth,throbber-0001.png,watermark.png,lock.png,entry.png,bullet.png} plymouth/two-step.so; do grep -q "$f" "$K/list-$k.txt" || bad "missing $f in $k"; done
     echo "BOOT OK: $k, $(wc -l < "$K/after-$k.txt") modules, every driver in use is there$([ -n "$gone" ] && echo " (the newer tool left out, not used here: $(echo $gone))")"; done
   set_splash; sync; echo "Reboot to see it. If it does not show: sudo bash system.sh boot-check"; }
 # Read-only: every known reason for the splash not to show
@@ -154,8 +157,9 @@ boot_check() { local k p d=/sys/module/nvidia_drm/parameters; BT=$(boot_tool); s
   p=$(theme_now); [[ "$p" == *liquid4gnome* ]] && say ok "default theme" || say BAD "the default theme is ${p:-none}"
   p=$(grep -hE '^[[:space:]]*Theme=' $PC 2>/dev/null | tail -1 | cut -d= -f2); [ -z "$p" ] || [ "$p" = liquid4gnome ] && say ok "plymouthd.conf" || say BAD "plymouthd.conf asks for the theme $p"
   for k in $(kernels); do image_list "$(image "$k")" > "$K/check.txt" 2>/dev/null; grep -q themes/liquid4gnome/watermark.png "$K/check.txt" && say ok "theme inside the image of $k" || say BAD "the image of $k does not have the theme"
+    for p in lock entry bullet; do grep -q "themes/liquid4gnome/$p.png" "$K/check.txt" || say BAD "the image of $k has no $p.png: without it nothing is shown"; done
     grep -qE 'plymouth/renderers/drm.so' "$K/check.txt" || say BAD "the image of $k has no drm renderer"; say info "$k: graphics drivers in the image: $(drivers "$K/check.txt" | grep -E '^(nvidia.*|nouveau|amdgpu|i915|xe|radeon)\.ko' | cut -d. -f1 | tr '\n' ' ')"; done; rm -f "$K/check.txt"
-  journalctl -k -b --no-pager 2>/dev/null | grep -qiE 'simpledrm|simple-framebuffer' && say ok "early screen (simpledrm)" || say BAD "no early screen: the splash waits for the graphics driver"
+  early_screen && say ok "early screen (simpledrm)" || say BAD "no early screen: the splash waits for the graphics driver"
   [ -d $d ] && say info "nvidia-drm: modeset=$(cat $d/modeset) fbdev=$(cat $d/fbdev 2>/dev/null || echo '?')"
   say info "screen drivers, in order:"; journalctl -k -b -o short-monotonic --no-pager 2>/dev/null | grep -E '\[drm\] Initialized|fb0:|frame buffer device' | cut -c1-120 | head -8
   say info "plymouth:"; journalctl -b -o short-monotonic --no-pager -u plymouth-start -u plymouth-quit 2>/dev/null | cut -c1-140 | tail -6; systemd-analyze 2>/dev/null | head -1; }

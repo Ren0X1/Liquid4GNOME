@@ -18,6 +18,8 @@ const FILA = Clutter.Orientation.HORIZONTAL, COL = Clutter.Orientation.VERTICAL,
 export default class NotchMac extends Extension {
     enable() {
         this._abierto = false;
+        // En un sobremesa no hay notch: quedan los botones, la barra y el nombre de la aplicacion
+        this._portatil = this._esPortatil();
         this._notch = new St.Widget({style_class: 'notch-forma', reactive: true, track_hover: true,
             clip_to_allocation: true, layout_manager: new Clutter.BinLayout(), accessible_name: 'Notch'});
 
@@ -71,7 +73,7 @@ export default class NotchMac extends Extension {
         this._dentro.add_child(this._musica);
         this._notch.add_child(this._dentro);
 
-        Main.layoutManager.addTopChrome(this._notch, {affectsStruts: false, trackFullscreen: true});
+        if (this._portatil) Main.layoutManager.addTopChrome(this._notch, {affectsStruts: false, trackFullscreen: true});
         this._notch.connect('notify::width', () => this._centrar());
         this._notch.connect('notify::hover', () => this._programar());
         Main.layoutManager.connectObject('monitors-changed', () => this._medir(false), this);
@@ -82,11 +84,13 @@ export default class NotchMac extends Extension {
             return GLib.SOURCE_CONTINUE;
         });
         this._cancel = new Gio.Cancellable();
-        this._bateria();
         this._players = new Set();
-        this._mpris = new MprisSource();
-        this._mpris.connectObject('player-added', (_s, p) => this._anadir(p), 'player-removed', (_s, p) => this._quitar(p), this);
-        this._mpris.players.forEach(p => this._anadir(p));
+        if (this._portatil) {
+            this._bateria();
+            this._mpris = new MprisSource();
+            this._mpris.connectObject('player-added', (_s, p) => this._anadir(p), 'player-removed', (_s, p) => this._quitar(p), this);
+            this._mpris.players.forEach(p => this._anadir(p));
+        }
         this._medir(false);
         this._ponerApp();
         this._ponerLuces();
@@ -101,6 +105,22 @@ export default class NotchMac extends Extension {
         };
         Main.sessionMode.connectObject('updated', modo, this);
         modo();
+    }
+
+    // Por el tipo de caja que declara la placa (8-14 portatiles, 30-32 tabletas y convertibles); si no lo dice, por la bateria
+    _esPortatil() {
+        const lee = r => { try { return new TextDecoder().decode(GLib.file_get_contents(r)[1]).trim(); } catch { return ''; } };
+        const tipo = Number(lee('/sys/class/dmi/id/chassis_type'));
+        if ([8, 9, 10, 11, 12, 14, 30, 31, 32].includes(tipo)) return true;
+        if (tipo > 2) return false;
+        try {
+            const d = GLib.Dir.open('/sys/class/power_supply', 0);
+            for (let n; (n = d.read_name());) {
+                const b = `/sys/class/power_supply/${n}`;
+                if (lee(`${b}/type`) === 'Battery' && lee(`${b}/scope`) !== 'Device') return true;
+            }
+        } catch {}
+        return false;
     }
 
     // Barra transparente en el escritorio, oscura con ventanas y casi opaca si alguna la toca
@@ -278,7 +298,7 @@ export default class NotchMac extends Extension {
         this._cancel.cancel(); this._cancel = null;
         this._upower?.disconnectObject(this); this._upower = null;
         if (this._cargaId) { GLib.source_remove(this._cargaId); this._cargaId = 0; }
-        this._mpris.disconnectObject(this); this._mpris = null;
+        this._mpris?.disconnectObject(this); this._mpris = null;
         for (const p of this._players) p.disconnectObject(this);
         this._players = null; this._player = null;
         Main.layoutManager.disconnectObject(this);
@@ -311,6 +331,7 @@ export default class NotchMac extends Extension {
     }
 
     _medir(animar) {
+        if (!this._portatil) return;
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const suena = !!this._player && this._player.status === 'Playing';
         let w = ((suena ? ANCHO_MUSICA : ANCHO) + 2 * OREJA) * s, h = Math.max(24 * s, Main.panel.height);
